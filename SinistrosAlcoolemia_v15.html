@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0F172A">
+    <title>BPMRv | Gestão Operacional de Ocorrências</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚠️</text></svg>">
+
+    <!-- Firebase: baixado em paralelo com a página -->
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js">
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js">
+
+    <!-- Fontes sem bloquear a primeira exibição -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
+
+    <style>
+        :root {
+            --bg: #F3F5F9; --surface: #FFFFFF; --surface-2: #F8FAFC;
+            --ink: #0F172A; --ink-2: #334155; --muted: #64748B; --faint: #94A3B8;
+            --line: #E2E8F0; --line-2: #CBD5E1;
+            --navy: #0F172A; --navy-2: #1E293B;
+            --sin: #DC2626; --sin-soft: #FEF2F2; --sin-line: #FECACA; --sin-ink: #991B1B;
+            --alc: #D97706; --alc-soft: #FFFBEB; --alc-line: #FDE68A; --alc-ink: #92400E;
+            --vinc-soft: #EEF2FF; --vinc-line: #C7D2FE; --vinc-ink: #3730A3;
+            --r: 12px; --r-lg: 16px;
+            --sh-1: 0 1px 2px rgba(15,23,42,.05), 0 1px 3px rgba(15,23,42,.04);
+            --sh-2: 0 8px 22px rgba(15,23,42,.10), 0 2px 6px rgba(15,23,42,.06);
+            --sh-3: 0 18px 40px rgba(15,23,42,.24), 0 4px 10px rgba(15,23,42,.10);
+            --appbar-h: 58px;
+            --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            --font-num: 'Barlow Condensed', 'Inter', system-ui, sans-serif;
+            --safe-b: env(safe-area-inset-bottom, 0px);
+            --safe-t: env(safe-area-inset-top, 0px);
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+        body {
+            margin: 0; background: var(--bg); color: var(--ink);
+            font-family: var(--font); font-size: 14px; line-height: 1.45;
+            -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+            padding-bottom: calc(108px + var(--safe-b));
+        }
+        body.travado { overflow: hidden; }
+        button, input, select, textarea { font: inherit; color: inherit; }
+        button { cursor: pointer; touch-action: manipulation; }
+        .hidden { display: none !important; }
+        :focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }
+        ::selection { background: var(--navy); color: #fff; }
+        .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+        .ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+        /* ───── Barra superior ───── */
+        .appbar {
+            position: sticky; top: 0; z-index: 30; background: var(--navy); color: #fff;
+            padding-top: var(--safe-t); box-shadow: 0 6px 18px rgba(15,23,42,.18);
+        }
+        .appbar-in {
+            max-width: 760px; margin: 0 auto; height: var(--appbar-h); padding: 0 16px;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        }
+        .brand { display: flex; align-items: center; gap: 11px; min-width: 0; background: none; border: 0; padding: 0; text-align: left; color: inherit; }
+        .logo {
+            width: 38px; height: 38px; border-radius: 12px; flex: none; display: grid; place-items: center;
+            background: linear-gradient(145deg, #1E293B, #0B1220); border: 1px solid #334155;
+            color: #FBBF24; font-weight: 800; font-size: 13px; box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+        }
+        .brand .titulo { display: block; margin: 0; font-size: 15.5px; font-weight: 800; letter-spacing: -.01em; line-height: 1.1; white-space: nowrap; }
+        .brand .titulo span { color: #94A3B8; font-weight: 600; }
+        .status { margin: 4px 0 0; display: flex; align-items: center; gap: 6px; font-size: 11px; color: #94A3B8; min-width: 0; }
+        .status-txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dot { width: 7px; height: 7px; border-radius: 50%; background: #64748B; flex: none; }
+        .dot[data-s="ok"] { background: #34D399; box-shadow: 0 0 0 3px rgba(52,211,153,.18); }
+        .dot[data-s="sync"] { background: #FBBF24; animation: pulsar 1.2s infinite; }
+        .dot[data-s="off"] { background: #FBBF24; }
+        .dot[data-s="erro"] { background: #F87171; }
+        @keyframes pulsar { 50% { opacity: .35; } }
+        .btn-rel {
+            height: 40px; padding: 0 14px; border-radius: 12px; flex: none;
+            border: 1px solid rgba(52,211,153,.35); background: #059669; color: #fff;
+            font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px;
+            transition: background .15s, transform .1s;
+        }
+        .btn-rel:hover { background: #10B981; }
+        .btn-rel:active { transform: scale(.96); }
+
+        /* ───── Conteúdo ───── */
+        .wrap { max-width: 760px; margin: 0 auto; padding: 14px 16px 0; }
+
+        .chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 4px; scrollbar-width: none; }
+        .chips::-webkit-scrollbar { display: none; }
+        .chip {
+            flex: none; height: 36px; padding: 0 15px; border-radius: 999px;
+            border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+            font-size: 13px; font-weight: 600; transition: background .18s, color .18s, border-color .18s, box-shadow .18s;
+        }
+        .chip:hover { border-color: var(--line-2); }
+        .chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; box-shadow: 0 4px 12px rgba(15,23,42,.2); }
+
+        .custom {
+            margin-top: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+            padding: 12px; box-shadow: var(--sh-1); display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+        }
+
+        .lbl { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
+        .lbl-mini { display: block; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; text-align: center; }
+        .input, .select, .textarea {
+            width: 100%; height: 46px; padding: 0 13px; border-radius: var(--r);
+            border: 1px solid var(--line-2); background: var(--surface); color: var(--ink);
+            font-size: 16px; font-weight: 600; transition: border-color .15s, box-shadow .15s;
+            -webkit-appearance: none; appearance: none; min-width: 0;
+        }
+        .select {
+            padding-right: 38px; text-overflow: ellipsis;
+            background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 16px;
+        }
+        .textarea { height: auto; min-height: 84px; padding: 11px 13px; font-weight: 500; resize: vertical; line-height: 1.4; }
+        .input:focus, .select:focus, .textarea:focus { outline: none; border-color: #64748B; box-shadow: 0 0 0 3px rgba(100,116,139,.18); }
+        .dado { text-transform: uppercase; }
+        .dado::placeholder { text-transform: none; }
+        ::placeholder { color: var(--faint); font-weight: 500; }
+        input[type=number] { -moz-appearance: textfield; }
+        input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=search]::-webkit-search-cancel-button { display: none; }
+        input[type=date] { min-height: 46px; }
+        input[type=date]::-webkit-date-and-time-value { text-align: left; }
+
+        /* ───── Resumo (KPIs) ───── */
+        .periodo-tit { margin: 16px 2px 8px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; display: flex; align-items: center; gap: 7px; }
+        .periodo-tit .ic { width: 15px; height: 15px; color: var(--faint); }
+        .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .kpi {
+            position: relative; overflow: hidden; display: block; width: 100%; text-align: left;
+            background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+            padding: 13px 14px 12px 17px; box-shadow: var(--sh-1); transition: border-color .18s, box-shadow .18s, transform .1s;
+        }
+        .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+        .kpi::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 100% 0%, var(--soft) 0%, rgba(255,255,255,0) 55%); pointer-events: none; }
+        .kpi > * { position: relative; z-index: 1; }
+        .kpi:active { transform: scale(.985); }
+        .kpi[aria-pressed="true"] { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), var(--sh-2); }
+        .kpi-sin { --c: var(--sin); --soft: var(--sin-soft); }
+        .kpi-alc { --c: var(--alc); --soft: var(--alc-soft); }
+        .kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
+        .kpi-ic { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); color: var(--c); }
+        .kpi-ic .ic { width: 17px; height: 17px; }
+        .kpi-val { display: block; font-family: var(--font-num); font-size: 44px; font-weight: 800; line-height: 1; margin-top: 6px; color: var(--ink); }
+        .kpi-sub { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); text-align: center; }
+        .kpi-alc .kpi-sub { grid-template-columns: 1fr; }
+        .kpi-sub span { display: block; }
+        .kpi-sub .r { font-size: 9.5px; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: .04em; }
+        .kpi-sub .v { font-family: var(--font-num); font-size: 17px; font-weight: 800; line-height: 1.15; color: var(--ink); }
+        .kpi-sub .v.fatal { color: var(--sin-ink); }
+        .kpi-alc .kpi-sub .v { color: var(--alc-ink); }
+
+        /* ───── Busca e filtros (ficam presos ao rolar) ───── */
+        .toolbar {
+            position: sticky; top: calc(var(--appbar-h) + var(--safe-t)); z-index: 20;
+            margin: 14px -16px 0; padding: 10px 16px;
+            background: rgba(243,245,249,.88); -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px);
+            display: grid; gap: 8px; transition: box-shadow .2s;
+        }
+        .toolbar.fixa { box-shadow: 0 10px 18px -14px rgba(15,23,42,.45); border-bottom: 1px solid var(--line); }
+        .busca { position: relative; display: block; }
+        .busca > .ic { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--faint); width: 17px; height: 17px; pointer-events: none; }
+        .busca .input { padding-left: 40px; padding-right: 42px; height: 44px; font-weight: 500; border-color: var(--line); box-shadow: var(--sh-1); }
+        .busca-limpar { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: 0; border-radius: 9px; background: #F1F5F9; color: var(--muted); display: grid; place-items: center; }
+        .busca-limpar .ic { width: 15px; height: 15px; }
+
+        .seg-grupo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: var(--r); background: #E2E8F0; }
+        .seg-grupo.dois { grid-template-columns: 1fr 1fr; }
+        .seg {
+            height: 36px; border: 0; border-radius: 9px; background: transparent; color: var(--muted);
+            font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;
+            transition: background .18s, color .18s, box-shadow .18s; white-space: nowrap; min-width: 0; padding: 0 4px;
+        }
+        .seg[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgba(15,23,42,.14); }
+        .seg .cnt { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,.65); color: var(--ink-2); }
+        .seg[aria-pressed="true"] .cnt { background: #F1F5F9; }
+        .seg-grupo.dois .seg { height: 40px; }
+        .pt { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+        .pt-sin { background: var(--sin); }
+        .pt-alc { background: var(--alc); }
+        @media (max-width: 440px) { #segTipo .seg { font-size: 12.5px; gap: 5px; } #segTipo .seg .cnt { padding: 1px 6px; } #segTipo .pt { display: none; } }
+        @media (max-width: 350px) { #segTipo .seg { font-size: 11.5px; gap: 3px; } #segTipo .seg .cnt { padding: 1px 4px; font-size: 10px; } }
+
+        /* ───── Lista ───── */
+        .lista { margin-top: 6px; display: grid; gap: 18px; }
+        .dia-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 2px; margin-bottom: 8px; }
+        .dia-head h3 { margin: 0; font-size: 12px; font-weight: 800; color: var(--ink-2); letter-spacing: .02em; }
+        .dia-head span { font-size: 11px; font-weight: 600; color: var(--faint); }
+        .dia-itens { display: grid; gap: 10px; }
+
+        .card {
+            position: relative; display: block; background: var(--surface); border: 1px solid var(--line);
+            border-radius: var(--r-lg); padding: 13px 14px 12px 18px; box-shadow: var(--sh-1);
+            cursor: pointer; overflow: hidden; transition: border-color .15s, box-shadow .15s, transform .1s;
+        }
+        .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+        .card.sin { --c: var(--sin); }
+        .card.alc { --c: var(--alc); }
+        .card:hover { border-color: var(--line-2); box-shadow: var(--sh-2); }
+        .card:active { transform: scale(.99); }
+        .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+        .card-ids { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+        .badge {
+            display: inline-flex; align-items: center; gap: 5px; min-height: 23px; padding: 2px 8px; border-radius: 7px;
+            font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+            border: 1px solid transparent; line-height: 1.2;
+        }
+        .b-sin { background: var(--sin-soft); color: var(--sin-ink); border-color: var(--sin-line); }
+        .b-alc { background: var(--alc-soft); color: var(--alc-ink); border-color: var(--alc-line); }
+        .b-reg { background: #F1F5F9; color: var(--ink); border-color: var(--line); font-size: 11.5px; letter-spacing: .01em; }
+        .b-tipo { background: #EFF6FF; color: #1E3A8A; border-color: #BFDBFE; }
+        .b-vinc { background: var(--vinc-soft); color: var(--vinc-ink); border-color: var(--vinc-line); cursor: pointer; }
+        .b-vinc .ic { width: 12px; height: 12px; stroke-width: 2.6; }
+        .hora { flex: none; display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-num); font-size: 17px; font-weight: 700; color: var(--ink-2); line-height: 1; padding-top: 2px; }
+        .hora .ic { width: 14px; height: 14px; color: var(--faint); }
+        .card-loc { margin-top: 10px; }
+        .card-loc h4 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -.005em; text-transform: uppercase; line-height: 1.25; overflow-wrap: anywhere; }
+        .card-via { margin-top: 6px; display: flex; align-items: center; gap: 8px; }
+        .rod { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--navy); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .03em; }
+        .km { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+        .obs {
+            margin: 10px 0 0; font-size: 12px; color: var(--muted); background: var(--surface-2);
+            border: 1px solid #EEF2F6; border-radius: 10px; padding: 7px 10px;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .card-foot { margin-top: 11px; padding-top: 10px; border-top: 1px solid #EEF2F6; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+        .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+        .tag { display: inline-flex; align-items: center; gap: 4px; height: 25px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid transparent; }
+        .tag b { font-family: var(--font-num); font-size: 15px; font-weight: 800; }
+        .t-fatal { background: var(--sin-soft); color: var(--sin-ink); border-color: var(--sin-line); }
+        .t-les, .t-pres { background: var(--alc-soft); color: var(--alc-ink); border-color: var(--alc-line); }
+        .t-ile { background: #F1F5F9; color: var(--ink-2); border-color: var(--line); }
+        .sem-vit, .lancado { font-size: 11.5px; color: var(--faint); font-weight: 500; }
+        .pend { font-size: 10.5px; font-weight: 700; color: var(--alc-ink); background: var(--alc-soft); border: 1px solid var(--alc-line); padding: 2px 8px; border-radius: 999px; }
+
+        .par { border: 1.5px dashed var(--vinc-line); background: linear-gradient(180deg, #F7F8FF, #EEF2FF); border-radius: 20px; padding: 6px; display: grid; gap: 6px; }
+        .par-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 3px 6px 1px; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--vinc-ink); }
+        .par-head .ic { width: 13px; height: 13px; stroke-width: 2.6; }
+        .par-head span { font-weight: 600; letter-spacing: 0; text-transform: none; color: #4338CA; }
+
+        .vazio { text-align: center; padding: 34px 18px; background: var(--surface); border: 1px dashed var(--line-2); border-radius: var(--r-lg); color: var(--muted); }
+        .vazio .ic { width: 30px; height: 30px; color: var(--faint); margin-bottom: 6px; }
+        .vazio b { display: block; color: var(--ink-2); font-size: 14px; margin-bottom: 3px; }
+        .vazio p { margin: 0; font-size: 12.5px; }
+        .vazio .btn { margin-top: 12px; height: 40px; }
+        .vazio.erro { border-style: solid; border-color: var(--sin-line); background: var(--sin-soft); color: var(--sin-ink); }
+        .vazio.erro b { color: var(--sin-ink); }
+
+        .mais { display: flex; justify-content: center; padding: 14px 0 4px; }
+        .mais:empty { padding: 0; }
+
+        .sk { border-radius: 8px; background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%); background-size: 200% 100%; animation: brilho 1.4s infinite; }
+        @keyframes brilho { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+        /* ───── Botões ───── */
+        .btn {
+            height: 48px; padding: 0 18px; border-radius: 13px; border: 1px solid var(--line-2);
+            background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 800; letter-spacing: .02em;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            transition: background .15s, border-color .15s, transform .1s;
+        }
+        .btn:hover { background: var(--surface-2); border-color: var(--faint); }
+        .btn:active { transform: scale(.97); }
+        .btn .ic { width: 17px; height: 17px; }
+        .btn-pri { flex: 1; background: var(--navy); border-color: var(--navy); color: #fff; box-shadow: 0 6px 14px rgba(15,23,42,.2); }
+        .btn-pri:hover { background: var(--navy-2); border-color: var(--navy-2); }
+        .btn-dan { background: var(--sin-soft); border-color: var(--sin-line); color: var(--sin-ink); }
+        .btn-dan:hover { background: #FEE2E2; border-color: #FCA5A5; }
+        .btn-dan-cheio { flex: 1; background: var(--sin); border-color: var(--sin); color: #fff; }
+        .btn-dan-cheio:hover { background: #B91C1C; border-color: #B91C1C; }
+        .btn-ok { background: #059669; border-color: #059669; color: #fff; }
+        .btn-ok:hover { background: #047857; border-color: #047857; }
+
+        /* ───── Botão flutuante (encolhe ao rolar para baixo) ───── */
+        .fab {
+            position: fixed; right: 16px; bottom: calc(18px + var(--safe-b)); z-index: 40;
+            height: 56px; padding: 0 22px 0 17px; border-radius: 18px; border: 1px solid #334155;
+            background: var(--navy); color: #fff; display: inline-flex; align-items: center; gap: 9px;
+            font-size: 13px; font-weight: 800; letter-spacing: .03em; box-shadow: var(--sh-3);
+            transition: padding .25s ease, gap .25s ease, transform .1s;
+        }
+        .fab .ic { width: 22px; height: 22px; color: #FBBF24; stroke-width: 2.6; }
+        .fab-txt { max-width: 170px; overflow: hidden; white-space: nowrap; transition: max-width .25s ease, opacity .2s; }
+        .fab.compacto { padding: 0 16px; gap: 0; }
+        .fab.compacto .fab-txt { max-width: 0; opacity: 0; }
+        .fab:hover { background: var(--navy-2); }
+        .fab:active { transform: scale(.94); }
+        @media (min-width: 800px) { .fab { right: max(24px, calc(50% - 600px)); bottom: 28px; } }
+
+        /* ───── Janelas (folha inferior no celular, caixa central no PC) ───── */
+        .overlay {
+            position: fixed; inset: 0; z-index: 50; background: rgba(9,13,22,.55);
+            -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+            display: flex; align-items: flex-end; justify-content: center; animation: surgir .2s ease;
+        }
+        .overlay.centro { align-items: center; padding: 20px; z-index: 60; }
+        .sheet {
+            width: 100%; max-height: 94vh; max-height: 94dvh; background: var(--surface);
+            border-radius: 22px 22px 0 0; box-shadow: var(--sh-3); display: flex; flex-direction: column;
+            overflow: hidden; animation: subir .28s cubic-bezier(.2,.9,.3,1); margin: 0;
+        }
+        .sheet-handle { width: 40px; height: 4px; border-radius: 9px; background: #CBD5E1; margin: 8px auto 0; flex: none; }
+        .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 18px 12px; border-bottom: 1px solid var(--line); flex: none; }
+        .sheet-head h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+        .sheet-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+        .x { width: 38px; height: 38px; border-radius: 11px; border: 0; background: #F1F5F9; color: var(--muted); display: grid; place-items: center; flex: none; }
+        .x:hover { background: #E2E8F0; color: var(--ink); }
+        .sheet-body { padding: 16px 18px; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 14px; flex: 1; align-content: start; }
+        .sheet-foot { flex: none; display: flex; gap: 10px; padding: 12px 18px calc(12px + var(--safe-b)); border-top: 1px solid var(--line); background: var(--surface-2); }
+        @media (min-width: 640px) {
+            .overlay { align-items: center; padding: 20px; }
+            .sheet { max-width: 480px; border-radius: 22px; max-height: 90vh; }
+            .sheet-handle { display: none; }
+            .sheet-head { padding-top: 16px; }
+            .sheet-foot { padding-bottom: 14px; }
+            .input, .select { height: 42px; font-size: 14px; }
+            .textarea { font-size: 14px; }
+            input[type=date] { min-height: 42px; }
+        }
+        @keyframes subir { from { transform: translateY(36px); opacity: .5; } }
+        @keyframes surgir { from { opacity: 0; } }
+
+        .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .grid-rod { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+        .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .bloco { padding: 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+        .stepper { display: flex; align-items: center; height: 46px; border: 1px solid var(--line-2); border-radius: var(--r); overflow: hidden; background: var(--surface); }
+        .stepper button { width: 36px; height: 100%; border: 0; background: transparent; font-size: 20px; font-weight: 700; color: var(--ink-2); flex: none; }
+        .stepper button:active { background: #E2E8F0; }
+        .stepper input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; text-align: center; font-family: var(--font-num); font-size: 21px; font-weight: 800; color: var(--ink); }
+        .stepper input:focus { outline: none; }
+        .stepper.grande { height: 52px; }
+        .stepper.grande button { width: 60px; font-size: 22px; }
+        .dica { margin: 5px 0 0; font-size: 11.5px; color: var(--muted); }
+
+        .opcao { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 13px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface-2); font-size: 13px; font-weight: 600; cursor: pointer; }
+        .opcao input { width: 18px; height: 18px; accent-color: var(--navy); }
+        .rel-texto { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.5; min-height: 260px; background: var(--surface-2); font-weight: 500; }
+        .acoes3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+        .acoes3 .btn { padding: 0 6px; font-size: 12px; }
+        .acoes3 .btn svg { width: 16px; height: 16px; }
+
+        .dialogo { width: 100%; max-width: 340px; background: var(--surface); border-radius: 20px; padding: 20px; box-shadow: var(--sh-3); animation: subir .22s cubic-bezier(.2,.9,.3,1); }
+        .dialogo h2 { margin: 0; font-size: 17px; font-weight: 800; }
+        .dialogo p { margin: 8px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+        .dialogo .acoes { display: flex; gap: 8px; margin-top: 18px; }
+        .dialogo .btn { flex: 1; height: 44px; }
+
+        .toast {
+            position: fixed; left: 16px; right: 16px; bottom: calc(88px + var(--safe-b)); z-index: 70;
+            max-width: 440px; margin: 0 auto; background: var(--navy); color: #fff; border-radius: 14px;
+            padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            box-shadow: var(--sh-3); font-size: 13px; font-weight: 500; border: 1px solid #1E293B; animation: subir .25s ease;
+        }
+        .toast button { flex: none; border: 0; border-radius: 8px; padding: 6px 10px; background: #1E293B; color: #FBBF24; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <defs>
+            <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+            <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+            <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+            <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+            <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+            <symbol id="i-doc" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h8M8 9h2"/></symbol>
+            <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></symbol>
+            <symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></symbol>
+            <symbol id="i-taca" viewBox="0 0 24 24"><path d="M8 22h8M7 10h10M12 15v7"/><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z"/></symbol>
+            <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+            <symbol id="i-lixo" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+            <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+            <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+            <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="m2 2 20 20M8.5 16.5a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M12 20h.01"/></symbol>
+        </defs>
+    </svg>
+
+    <!-- Barra superior -->
+    <header class="appbar">
+        <div class="appbar-in">
+            <button type="button" class="brand" id="btnTopo" title="Voltar ao topo">
+                <span class="logo" aria-hidden="true">P3</span>
+                <span>
+                    <span class="titulo">BPMRv <span>· Ocorrências</span></span>
+                    <span class="status" role="status" aria-live="polite">
+                        <span id="statusDot" class="dot"></span>
+                        <span id="statusTxt" class="status-txt">Conectando…</span>
+                    </span>
+                </span>
+            </button>
+            <button id="btnRelatorio" type="button" class="btn-rel" aria-label="Gerar relatório">
+                <svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg><span>Relatório</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <!-- Período -->
+        <section aria-label="Filtro de período">
+            <div id="chipsPeriodo" class="chips" role="group" aria-label="Período"></div>
+            <div id="periodoCustom" class="custom hidden">
+                <div>
+                    <label for="perDe" class="lbl">De</label>
+                    <input id="perDe" type="date" class="input">
+                </div>
+                <div>
+                    <label for="perAte" class="lbl">Até</label>
+                    <input id="perAte" type="date" class="input">
+                </div>
+                <div>
+                    <label for="perHoraDe" class="lbl">Hora início</label>
+                    <input id="perHoraDe" type="text" inputmode="numeric" placeholder="HH:MM" maxlength="5" data-hora class="input">
+                </div>
+                <div>
+                    <label for="perHoraAte" class="lbl">Hora fim</label>
+                    <input id="perHoraAte" type="text" inputmode="numeric" placeholder="HH:MM" maxlength="5" data-hora class="input">
+                </div>
+            </div>
+        </section>
+
+        <!-- Resumo: tocar num card filtra a lista -->
+        <h2 class="periodo-tit"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span id="periodoTitulo">&nbsp;</span></h2>
+        <section class="kpis" aria-label="Resumo do período">
+            <button type="button" class="kpi kpi-sin" data-kpi="SINISTRO" aria-pressed="false" title="Mostrar só sinistros">
+                <span class="kpi-head">Sinistros <span class="kpi-ic"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg></span></span>
+                <span id="infoSinistros" class="kpi-val">–</span>
+                <span class="kpi-sub">
+                    <span><span class="r">Fatais</span><span id="infoFatais" class="v fatal">0</span></span>
+                    <span><span class="r">Lesion.</span><span id="infoLesion" class="v">0</span></span>
+                    <span><span class="r">Ilesos</span><span id="infoIlesos" class="v">0</span></span>
+                </span>
+            </button>
+            <button type="button" class="kpi kpi-alc" data-kpi="ALCOOLEMIA" aria-pressed="false" title="Mostrar só alcoolemia">
+                <span class="kpi-head">Alcoolemia <span class="kpi-ic"><svg class="ic" aria-hidden="true"><use href="#i-taca"/></svg></span></span>
+                <span id="infoAlcoolemia" class="kpi-val">–</span>
+                <span class="kpi-sub">
+                    <span><span class="r">Total de presos</span><span id="infoPresos" class="v">0</span></span>
+                </span>
+            </button>
+        </section>
+
+        <!-- Busca e filtro por tipo -->
+        <section class="toolbar" id="toolbar" aria-label="Busca e filtros">
+            <label class="busca">
+                <span class="sr-only">Buscar ocorrências</span>
+                <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+                <input id="busca" type="search" autocomplete="off" enterkeyhint="search" class="input" placeholder="Buscar RO/ROST, município, rodovia…">
+                <button type="button" id="buscaLimpar" class="busca-limpar hidden" aria-label="Limpar busca"><svg class="ic"><use href="#i-x"/></svg></button>
+            </label>
+            <div id="segTipo" role="group" aria-label="Filtro por tipo" class="seg-grupo">
+                <button type="button" class="seg" data-t="TODOS" aria-pressed="true">Todos <span class="cnt" id="cntTodos">0</span></button>
+                <button type="button" class="seg" data-t="SINISTRO" aria-pressed="false"><span class="pt pt-sin"></span>Sinistros <span class="cnt" id="cntSin">0</span></button>
+                <button type="button" class="seg" data-t="ALCOOLEMIA" aria-pressed="false"><span class="pt pt-alc"></span>Alcoolemia <span class="cnt" id="cntAlc">0</span></button>
+            </div>
+        </section>
+
+        <section id="listaCards" class="lista" aria-live="polite"></section>
+        <div id="sentinela" class="mais"></div>
+    </main>
+
+    <!-- Botão flutuante -->
+    <button id="btnNovo" type="button" class="fab" aria-label="Nova ocorrência">
+        <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span class="fab-txt">Nova ocorrência</span>
+    </button>
+
+    <!-- Cadastro / edição -->
+    <div id="modalForm" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+        <form id="formOcorrencia" class="sheet">
+            <input type="hidden" name="id" id="inputId">
+            <input type="hidden" name="aba" id="tipo" value="Sinistros">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="sheet-head">
+                <div>
+                    <h2 id="modalTitulo">Nova ocorrência</h2>
+                    <p id="modalSub">Preencha os dados do registro</p>
+                </div>
+                <button type="button" class="x" data-fechar="modalForm" aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button>
+            </div>
+
+            <div class="sheet-body">
+                <div id="segForm" role="group" aria-label="Tipo do registro" class="seg-grupo dois">
+                    <button type="button" class="seg" data-tipo="Sinistros" aria-pressed="true"><span class="pt pt-sin"></span>Sinistro de trânsito</button>
+                    <button type="button" class="seg" data-tipo="Alcoolemia" aria-pressed="false"><span class="pt pt-alc"></span>Alcoolemia</button>
+                </div>
+
+                <div class="grid2">
+                    <div>
+                        <label for="dataInput" class="lbl">Data</label>
+                        <input type="date" name="DataFato" id="dataInput" required class="input">
+                    </div>
+                    <div>
+                        <label for="horaInput" class="lbl">Horário</label>
+                        <input type="text" inputmode="numeric" placeholder="HH:MM" maxlength="5" data-hora pattern="([01][0-9]|2[0-3]):[0-5][0-9]" name="HoraFato" id="horaInput" required class="input">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="registroInput" id="lblRegistro" class="lbl">Nº do ROST</label>
+                    <input type="text" name="registro" id="registroInput" required placeholder="Ex.: 12345" class="dado input" autocomplete="off">
+                </div>
+
+                <div id="campoTipoSinistro">
+                    <label for="tipoSinistroInput" class="lbl">Tipo de sinistro</label>
+                    <select name="tipoSinistro" id="tipoSinistroInput" class="select">
+                        <option value="">Selecione o tipo</option>
+                        <option value="ATROPELAMENTO (ANIMAIS DOMÉSTICOS)">ATROPELAMENTO (ANIMAIS DOMÉSTICOS)</option>
+                        <option value="ATROPELAMENTO (ANIMAIS SILVESTRES)">ATROPELAMENTO (ANIMAIS SILVESTRES)</option>
+                        <option value="ATROPELAMENTO (PESSOAS)">ATROPELAMENTO (PESSOAS)</option>
+                        <option value="CAPOTAMENTO">CAPOTAMENTO</option>
+                        <option value="CHOQUE">CHOQUE</option>
+                        <option value="COLISÃO FRONTAL">COLISÃO FRONTAL</option>
+                        <option value="COLISÃO LATERAL">COLISÃO LATERAL</option>
+                        <option value="COLISÃO TRASEIRA">COLISÃO TRASEIRA</option>
+                        <option value="COLISÃO TRANSVERSAL">COLISÃO TRANSVERSAL</option>
+                        <option value="DIVERSO (ESPECIFICAR)">DIVERSO (ESPECIFICAR)</option>
+                        <option value="INCÊNDIO">INCÊNDIO</option>
+                        <option value="QUEDA (BICICLETA)">QUEDA (BICICLETA)</option>
+                        <option value="QUEDA (MOTOCICLETA)">QUEDA (MOTOCICLETA)</option>
+                        <option value="QUEDA (VEÍCULO)">QUEDA (VEÍCULO)</option>
+                        <option value="SAÍDA DE PISTA">SAÍDA DE PISTA</option>
+                        <option value="TOMBAMENTO">TOMBAMENTO</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="municipioInput" class="lbl">Município</label>
+                    <input type="text" name="municipio" id="municipioInput" required list="listaMunicipios" placeholder="Digite ou selecione" class="dado input" autocomplete="off">
+                    <datalist id="listaMunicipios"></datalist>
+                </div>
+
+                <div class="grid-rod">
+                    <div>
+                        <label for="rodoviaInput" class="lbl">Rodovia</label>
+                        <input type="text" name="rodovia" id="rodoviaInput" required list="listaRodovias" placeholder="Ex.: MS-436" class="dado input" autocomplete="off">
+                        <datalist id="listaRodovias"></datalist>
+                    </div>
+                    <div>
+                        <label for="kmInput" class="lbl">KM</label>
+                        <input type="text" name="km" id="kmInput" required placeholder="Ex.: 12" inputmode="decimal" class="dado input" autocomplete="off">
+                    </div>
+                </div>
+
+                <div id="camposExtras" class="bloco">
+                    <span class="lbl">Vítimas</span>
+                    <div class="grid3">
+                        <div>
+                            <label for="fataisInput" class="lbl-mini">Fatais</label>
+                            <div class="stepper">
+                                <button type="button" data-step="-1" aria-label="Diminuir fatais">−</button>
+                                <input type="number" min="0" inputmode="numeric" name="fatais" id="fataisInput" value="0">
+                                <button type="button" data-step="1" aria-label="Aumentar fatais">+</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="lesionadosInput" class="lbl-mini">Lesionados</label>
+                            <div class="stepper">
+                                <button type="button" data-step="-1" aria-label="Diminuir lesionados">−</button>
+                                <input type="number" min="0" inputmode="numeric" name="lesionados" id="lesionadosInput" value="0">
+                                <button type="button" data-step="1" aria-label="Aumentar lesionados">+</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="ilesosInput" class="lbl-mini">Ilesos</label>
+                            <div class="stepper">
+                                <button type="button" data-step="-1" aria-label="Diminuir ilesos">−</button>
+                                <input type="number" min="0" inputmode="numeric" name="ilesos" id="ilesosInput" value="0">
+                                <button type="button" data-step="1" aria-label="Aumentar ilesos">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="campoPresos" class="bloco hidden">
+                    <label for="presosInput" class="lbl">Total de presos</label>
+                    <div class="stepper grande">
+                        <button type="button" data-step="-1" aria-label="Diminuir presos">−</button>
+                        <input type="number" min="0" inputmode="numeric" name="presos" id="presosInput" value="0">
+                        <button type="button" data-step="1" aria-label="Aumentar presos">+</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="obsInput" class="lbl">Observações</label>
+                    <textarea name="obs" id="obsInput" rows="2" placeholder="Informações adicionais (veículos, dinâmica, especificações…)" class="dado textarea"></textarea>
+                </div>
+
+                <div id="campoVinculo">
+                    <label for="vinculoInput" class="lbl">Mesma ocorrência de outro registro</label>
+                    <select id="vinculoInput" class="select"></select>
+                    <p id="dicaVinculo" class="dica"></p>
+                </div>
+            </div>
+
+            <div class="sheet-foot">
+                <button type="button" id="btnExcluirModal" class="btn btn-dan hidden" aria-label="Excluir registro"><svg class="ic" aria-hidden="true"><use href="#i-lixo"/></svg><span>Excluir</span></button>
+                <button type="submit" id="btnSalvar" class="btn btn-pri"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Salvar registro</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Relatório -->
+    <div id="modalRelatorio" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="relTitulo">
+        <div class="sheet">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="sheet-head">
+                <div>
+                    <h2 id="relTitulo">Relatório operacional</h2>
+                    <p id="relPeriodo">&nbsp;</p>
+                </div>
+                <button type="button" class="x" data-fechar="modalRelatorio" aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button>
+            </div>
+            <div class="sheet-body">
+                <label class="opcao">
+                    <input type="checkbox" id="relLista">
+                    <span>Incluir lista detalhada das ocorrências</span>
+                </label>
+                <textarea id="relTexto" rows="11" class="textarea rel-texto" aria-label="Conteúdo do relatório"></textarea>
+            </div>
+            <div class="sheet-foot">
+                <div class="acoes3">
+                    <button type="button" id="btnCopiar" class="btn"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copiar</button>
+                    <button type="button" id="btnWhats" class="btn btn-ok">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.96 11.96 0 0 0 12 0C5.37 0 .01 5.36.01 11.99c0 2.11.55 4.17 1.6 5.98L0 24l6.19-1.62a11.9 11.9 0 0 0 5.88 1.48h.01c6.63 0 11.99-5.36 11.99-11.99 0-3.2-1.25-6.22-3.55-8.49zM12 21.84c-1.87 0-3.7-.5-5.3-1.44l-.38-.23-3.95 1.04 1.05-3.85-.25-.39A10.02 10.02 0 0 1 2.01 12c0-5.52 4.49-10 10-10 2.67 0 5.18 1.04 7.07 2.93A9.99 9.99 0 0 1 22 12c0 5.51-4.48 10-10 10zm5.49-7.46c-.3-.15-1.78-.88-2.06-.98-.28-.1-.48-.15-.69.15-.21.3-.8.98-.98 1.18-.18.2-.36.22-.66.07-.3-.15-1.27-.47-2.42-1.5-.9-.8-1.5-1.79-1.68-2.09-.18-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.29.3-.49.1-.2.05-.36-.02-.51-.08-.15-.69-1.66-.95-2.27-.24-.59-.49-.51-.69-.51h-.58c-.2 0-.52.07-.79.37-.27.3-1.03 1-1.03 2.44 0 1.44 1.05 2.83 1.2 3.03.15.2 2.07 3.16 5.01 4.43.7.3 1.25.48 1.68.61.71.22 1.35.19 1.86.12.57-.08 1.78-.73 2.03-1.43.25-.7.25-1.29.17-1.42-.08-.13-.28-.2-.58-.35z"/></svg>
+                        WhatsApp
+                    </button>
+                    <button type="button" id="btnPDF" class="btn btn-pri"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg>PDF</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmação -->
+    <div id="modalConfirma" class="overlay centro hidden">
+        <div role="alertdialog" aria-modal="true" aria-labelledby="confTitulo" class="dialogo">
+            <h2 id="confTitulo"></h2>
+            <p id="confTexto"></p>
+            <div class="acoes">
+                <button type="button" id="confNao" class="btn">Cancelar</button>
+                <button type="button" id="confSim" class="btn btn-pri"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aviso rápido -->
+    <div id="toast" role="status" class="toast hidden">
+        <span id="toastTxt"></span>
+        <button type="button" id="toastAcao" class="hidden"></button>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import {
+            getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+            collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+        /* ========= Firebase ========= */
+        const firebaseConfig = {
+            apiKey: "AIzaSyCTh_Uputy24E1JHvPRNSncomuGMg3_A4A",
+            authDomain: "sinistros-efff0.firebaseapp.com",
+            projectId: "sinistros-efff0",
+            storageBucket: "sinistros-efff0.firebasestorage.app",
+            messagingSenderId: "919440193761",
+            appId: "1:919440193761:web:ac0821a2a36c13d5d15fa0",
+            measurementId: "G-X2KZ09ZJV"
+        };
+
+        const app = initializeApp(firebaseConfig);
+
+        let db;
+        try {
+            db = initializeFirestore(app, {
+                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+            });
+        } catch (e) {
+            db = getFirestore(app);
+        }
+        const colOcorrencias = collection(db, "ocorrencias");
+
+        /* ========= Listas de Apoio ========= */
+        const rodovias = ["MS-010","MS-040","MS-080","MS-112","MS-124","MS-134","MS-135","MS-141","MS-142","MS-145","MS-147","MS-156","MS-157","MS-160","MS-162","MS-164","MS-165","MS-166","MS-168","MS-170","MS-171","MS-178","MS-180","MS-184","MS-185","MS-195","MS-197","MS-213","MS-214","MS-215","MS-217","MS-223","MS-228","MS-229","MS-240","MS-243","MS-244","MS-245","MS-258","MS-260","MS-267","MS-270","MS-274","MS-276","MS-278","MS-280","MS-283","MS-286","MS-289","MS-290","MS-295","MS-299","MS-306","MS-307","MS-310","MS-316","MS-320","MS-322","MS-324","MS-325","MS-337","MS-338","MS-339","MS-340","MS-345","MS-347","MS-351","MS-352","MS-355","MS-356","MS-357","MS-364","MS-375","MS-377","MS-378","MS-379","MS-380","MS-382","MS-384","MS-386","MS-395","MS-407","MS-418","MS-422","MS-423","MS-424","MS-425","MS-426","MS-427","MS-428","MS-429","MS-430","MS-431","MS-432","MS-433","MS-434","MS-435","MS-436","MS-437","MS-438","MS-440","MS-441","MS-442","MS-444","MS-445","MS-446","MS-447","MS-448","MS-449","MS-450","MS-452","MS-453","MS-454","MS-455","MS-456","MS-457","MS-458","MS-459","MS-460","MS-462","MS-464","MS-465","MS-466","MS-467","MS-468","MS-469","MS-470","MS-471","MS-472","MS-473","MS-474","MS-475","MS-476","MS-477","MS-478","MS-479","MS-480","MS-481","MS-483","MS-485","MS-486","MS-488","MS-489","MS-490","MS-491","MS-497"];
+        const municipios = ["Água Clara","Alcinópolis","Amambai","Anastácio","Anaurilândia","Angélica","Antônio João","Aparecida do Taboado","Aquidauana","Aral Moreira","Bandeirantes","Bataguassu","Batayporã","Bela Vista","Bodoquena","Bonito","Brasilândia","Caarapó","Camapuã","Campo Grande","Caracol","Cassilândia","Chapadão do Sul","Corguinho","Coronel Sapucaia","Corumbá","Costa Rica","Coxim","Deodápolis","Dois Irmãos do Buriti","Douradina","Dourados","Eldorado","Fátima do Sul","Figueirão","Glória de Dourados","Guia Lopes da Laguna","Iguatemi","Inocência","Itaporã","Itaquiraí","Ivinhema","Japorã","Jaraguari","Jardim","Jateí","Juti","Ladário","Laguna Carapã","Maracaju","Miranda","Mundo Novo","Naviraí","Nioaque","Nova Alvorada do Sul","Nova Andradina","Novo Horizonte do Sul","Paraíso das Águas","Paranaíba","Paranhos","Pedro Gomes","Ponta Porã","Porto Murtinho","Ribas do Rio Pardo","Rio Brilhante","Rio Negro","Rio Verde de Mato Grosso","Rochedo","Santa Rita do Pardo","São Gabriel do Oeste","Selvíria","Sete Quedas","Sidrolândia","Sonora","Tacuru","Taquarussu","Terenos","Três Lagoas","Vicentina"];
+
+        $('listaRodovias').innerHTML = rodovias.map(r => `<option value="${r}">`).join('');
+        $('listaMunicipios').innerHTML = municipios.map(m => `<option value="${m.toUpperCase()}">`).join('');
+
+        /* ========= Utilitários ========= */
+        function $(id) { return document.getElementById(id); }
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const semAcento = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+        const pad = n => String(n).padStart(2, '0');
+        const isoLocal = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const horaLocal = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        const hojeISO = () => isoLocal(new Date());
+        const horaAtual = () => horaLocal(new Date());
+        const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+        const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+        const palavra = (n, um, varios) => (n === 1 ? um : varios);
+        const icone = (id, extra = '') => `<svg class="ic ${extra}" aria-hidden="true"><use href="#${id}"/></svg>`;
+
+        const ls = {
+            get(k, padrao) { try { const v = localStorage.getItem(k); return v === null ? padrao : v; } catch { return padrao; } },
+            set(k, v) { try { localStorage.setItem(k, v); } catch { } }
+        };
+
+        function normalizarData(s) {
+            if (!s) return '';
+            const p = String(s).trim().split(/[\/\-\s]/);
+            if (p.length < 3) return '';
+            let [a, b, c] = p;
+            let ano, mes, dia;
+            if (a.length === 4) { ano = a; mes = b; dia = c.slice(0, 2); }
+            else { dia = a; mes = b; ano = c.slice(0, 4); if (ano.length === 2) ano = '20' + ano; }
+            if (![ano, mes, dia].every(x => /^\d+$/.test(x))) return '';
+            return `${ano}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
+        }
+        const fmtBR = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '--/--/----';
+        const fmtCurto = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '--/--';
+
+        /* ========= Estado ========= */
+        const PERIODOS = { hoje: 'Hoje', '7d': '7 dias', mes: 'Este mês', ano: 'Este ano', tudo: 'Tudo', custom: 'Personalizado' };
+        let periodo = ls.get('bpmrv_periodo', 'mes');
+        if (!PERIODOS[periodo]) periodo = 'mes';
+        const custom = {
+            de: ls.get('bpmrv_custom_de', ''),
+            ate: ls.get('bpmrv_custom_ate', ''),
+            horaDe: ls.get('bpmrv_custom_hora_de', ''),
+            horaAte: ls.get('bpmrv_custom_hora_ate', '')
+        };
+
+        let itens = [];
+        const porId = new Map();
+        let porVinculo = {};
+        const parDe = x => (x && x.vinculo ? (porVinculo[x.vinculo] || []).find(y => y.id !== x.id) : null) || null;
+        let filtroTipo = 'TODOS';
+        let termoBusca = '';
+        let carregado = false;
+        let erroCarga = null;
+        let meta = { fromCache: true, pend: false };
+        let ultimaSync = null;
+
+        /* ========= Período ========= */
+        function faixa() {
+            const h = new Date(), y = h.getFullYear(), m = h.getMonth();
+            switch (periodo) {
+                case 'hoje': return { de: isoLocal(h), ate: isoLocal(h), horaDe: '', horaAte: '' };
+                case '7d': { const i = new Date(h); i.setDate(i.getDate() - 6); return { de: isoLocal(i), ate: isoLocal(h), horaDe: '', horaAte: '' }; }
+                case 'mes': return { de: isoLocal(new Date(y, m, 1)), ate: isoLocal(new Date(y, m + 1, 0)), horaDe: '', horaAte: '' };
+                case 'ano': return { de: `${y}-01-01`, ate: `${y}-12-31`, horaDe: '', horaAte: '' };
+                case 'custom': return { de: custom.de, ate: custom.ate, horaDe: custom.horaDe, horaAte: custom.horaAte };
+                default: return { de: '', ate: '', horaDe: '', horaAte: '' };
+            }
+        }
+
+        // Monta o teste de período uma única vez por renderização (antes era recalculado item a item)
+        function filtroPeriodo() {
+            const { de, ate, horaDe, horaAte } = faixa();
+            if (!de && !ate) return () => true;
+            const dhDe = de ? `${de} ${horaDe || '00:00'}` : '';
+            const dhAte = ate ? `${ate} ${horaAte || '23:59'}` : '';
+            return x => {
+                if (!x.dfIso) return false;
+                const dh = x.dh;
+                return (!dhDe || dh >= dhDe) && (!dhAte || dh <= dhAte);
+            };
+        }
+        const itensDoPeriodo = () => itens.filter(filtroPeriodo());
+
+        function rotuloPeriodo(paraRelatorio) {
+            const { de, ate, horaDe, horaAte } = faixa();
+            const hoje = hojeISO();
+            if (periodo === 'hoje') return paraRelatorio ? fmtBR(de) : `Hoje · ${fmtBR(de)}`;
+            if (!de && !ate) return 'Todo o histórico';
+            if (!paraRelatorio && periodo !== 'custom') {
+                if (periodo === 'mes') return cap(new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }));
+                if (periodo === 'ano') return `Ano de ${new Date().getFullYear()}`;
+                if (periodo === '7d') return `Últimos 7 dias · ${fmtCurto(de)} a ${fmtCurto(ate)}`;
+            }
+            const fim = ate && ate > hoje && periodo !== 'custom' ? hoje : ate;
+            let txtDe = de ? `${fmtBR(de)}${horaDe ? ' às ' + horaDe : ''}` : '';
+            let txtAte = fim ? `${fmtBR(fim)}${horaAte ? ' às ' + horaAte : ''}` : '';
+
+            let txt;
+            if (txtDe && txtAte) txt = `${txtDe} até ${txtAte}`;
+            else if (txtDe) txt = `A partir de ${txtDe}`;
+            else txt = `Até ${txtAte}`;
+            return paraRelatorio ? `Período: ${txt}` : txt;
+        }
+
+        /* ========= Busca ========= */
+        function buscaOk(x) {
+            if (!termoBusca) return true;
+            return termoBusca.split(/\s+/).every(t => x.busca.includes(t));
+        }
+
+        /* ========= Status da conexão ========= */
+        function atualizarStatus() {
+            const dot = $('statusDot'), txt = $('statusTxt');
+            const pendentes = itens.filter(x => x.pend).length;
+            const set = (estado, texto) => { dot.dataset.s = estado; txt.textContent = texto; };
+            if (erroCarga) return set('erro', 'Sem conexão');
+            if (!navigator.onLine) return set('off', pendentes ? `Offline · ${plural(pendentes, 'pendente', 'pendentes')}` : 'Offline · dados salvos');
+            if (!carregado) return set('', 'Conectando…');
+            if (meta.pend) return set('sync', 'Sincronizando…');
+            if (meta.fromCache) return set('sync', 'Conectando…');
+            set('ok', `Sincronizado ${ultimaSync ? 'às ' + ultimaSync.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}`);
+        }
+        window.addEventListener('online', atualizarStatus);
+        window.addEventListener('offline', atualizarStatus);
+
+        /* ========= Leitura do Firestore (atualização incremental) ========= */
+        function mapear(docSnap) {
+            const d = docSnap.data({ serverTimestamps: 'estimate' });
+            const x = {
+                id: docSnap.id,
+                t: d.tipo,
+                dr: d.dataRegistroFormatted || '',
+                df: d.dataFato || '',
+                dfIso: normalizarData(d.dataFato),
+                hora: d.horaFato || '00:00',
+                reg: String(d.registro ?? ''),
+                mun: d.municipio || '',
+                rod: d.rodovia || '',
+                km: d.km ?? '',
+                tipoSinistro: d.tipoSinistro || '',
+                obs: d.obs || '',
+                fatais: Number(d.fatais || 0),
+                lesionados: Number(d.lesionados || 0),
+                ilesos: Number(d.ilesos || 0),
+                presos: Number(d.presos || 0),
+                vinculo: d.vinculo || '',
+                ts: d.dataRegistro?.toMillis?.() ?? 0,
+                pend: docSnap.metadata.hasPendingWrites
+            };
+            x.dh = `${x.dfIso} ${x.hora || '00:00'}`;
+            // Texto de busca preparado uma vez (antes era montado a cada tecla, para cada registro)
+            x.busca = semAcento([x.reg, x.mun, x.rod, x.km, x.hora, x.tipoSinistro, x.obs, x.t === 'SINISTRO' ? 'sinistro rost' : 'alcoolemia ro'].join(' '));
+            return x;
+        }
+
+        function escutarOcorrencias() {
+            renderSkeleton();
+            onSnapshot(colOcorrencias, { includeMetadataChanges: true }, (snapshot) => {
+                // Só os documentos que mudaram são convertidos novamente
+                const mudancas = snapshot.docChanges({ includeMetadataChanges: true });
+                for (const ch of mudancas) {
+                    if (ch.type === 'removed') porId.delete(ch.doc.id);
+                    else porId.set(ch.doc.id, mapear(ch.doc));
+                }
+                if (mudancas.length || !carregado) {
+                    itens = [...porId.values()];
+                    itens.sort((a, b) => (b.dfIso || '').localeCompare(a.dfIso || '') || (b.hora || '').localeCompare(a.hora || '') || b.ts - a.ts);
+                    porVinculo = {};
+                    itens.forEach(x => { if (x.vinculo) (porVinculo[x.vinculo] = porVinculo[x.vinculo] || []).push(x); });
+                }
+
+                carregado = true;
+                erroCarga = null;
+                meta = { fromCache: snapshot.metadata.fromCache, pend: snapshot.metadata.hasPendingWrites };
+                if (!meta.fromCache && !meta.pend) ultimaSync = new Date();
+                atualizarStatus();
+                if (mudancas.length || !jaRenderizou) agendarRender({ manterQtd: true });
+            }, (error) => {
+                erroCarga = error;
+                atualizarStatus();
+                agendarRender();
+            });
+        }
+
+        /* ========= Renderização ========= */
+        const PAGINA = 40;            // cartões desenhados por vez
+        let seq = [];                 // itens prontos para exibir (pares já agrupados)
+        let qtdPorDia = new Map();
+        let mostrados = 0;
+        let ultimoDia = null;
+        let contDia = null;
+        let jaRenderizou = false;
+
+        let renderPendente = null;
+        function agendarRender({ manterQtd = false } = {}) {
+            if (renderPendente) { renderPendente.manterQtd = renderPendente.manterQtd && manterQtd; return; }
+            renderPendente = { manterQtd };
+            requestAnimationFrame(() => {
+                const op = renderPendente;
+                renderPendente = null;
+                render(op);
+            });
+        }
+
+        function renderSkeleton() {
+            const bloco = () => `<div class="card" style="cursor:default"><div class="sk" style="height:14px;width:38%;margin-bottom:12px"></div><div class="sk" style="height:18px;width:64%;margin-bottom:8px"></div><div class="sk" style="height:12px;width:44%"></div></div>`;
+            $('listaCards').innerHTML = `<div class="dia-itens">${bloco()}${bloco()}${bloco()}</div>`;
+        }
+
+        function rotuloDia(iso) {
+            if (!iso) return 'Sem data';
+            const ontem = new Date(); ontem.setDate(ontem.getDate() - 1);
+            if (iso === hojeISO()) return `Hoje · ${fmtBR(iso)}`;
+            if (iso === isoLocal(ontem)) return `Ontem · ${fmtBR(iso)}`;
+            const dia = cap(new Date(iso + 'T00:00:00').toLocaleDateString('pt-BR', { weekday: 'long' }));
+            return `${dia}, ${fmtBR(iso)}`;
+        }
+
+        function cardHTML(x, semChip = false) {
+            const sin = x.t === 'SINISTRO';
+            const rotReg = sin ? 'ROST' : 'RO';
+            let pessoas;
+            if (sin) {
+                const partes = [];
+                if (x.fatais) partes.push(`<span class="tag t-fatal"><b>${x.fatais}</b>${palavra(x.fatais, 'fatal', 'fatais')}</span>`);
+                if (x.lesionados) partes.push(`<span class="tag t-les"><b>${x.lesionados}</b>${palavra(x.lesionados, 'lesionado', 'lesionados')}</span>`);
+                if (x.ilesos) partes.push(`<span class="tag t-ile"><b>${x.ilesos}</b>${palavra(x.ilesos, 'ileso', 'ilesos')}</span>`);
+                pessoas = partes.length ? partes.join('') : `<span class="sem-vit">Sem vítimas registradas</span>`;
+            } else {
+                pessoas = `<span class="tag t-pres"><b>${x.presos}</b>${palavra(x.presos, 'preso conduzido', 'presos conduzidos')}</span>`;
+            }
+
+            const drIso = normalizarData(x.dr);
+            const lancado = x.pend
+                ? `<span class="pend">Aguardando envio</span>`
+                : (x.dr ? `<span class="lancado">Lançado em ${esc(drIso ? fmtCurto(drIso) : x.dr)}</span>` : '');
+
+            const tipo = sin && x.tipoSinistro ? `<span class="badge b-tipo">${esc(x.tipoSinistro)}</span>` : '';
+
+            const parX = parDe(x);
+            const chipPar = parX && !semChip
+                ? `<span data-par="${esc(parX.id)}" role="link" tabindex="0" class="badge b-vinc" title="Abrir o registro vinculado">${icone('i-link')}${parX.t === 'SINISTRO' ? 'ROST' : 'RO'} ${esc(parX.reg)}${parX.dfIso && parX.dfIso !== x.dfIso ? ' · ' + esc(fmtCurto(parX.dfIso)) : ''}</span>`
+                : '';
+
+            const obs = x.obs ? `<p class="obs">${esc(x.obs)}</p>` : '';
+
+            return `<article class="card ${sin ? 'sin' : 'alc'}" role="button" tabindex="0" data-id="${esc(x.id)}" aria-label="${sin ? 'Sinistro' : 'Alcoolemia'} ${rotReg} ${esc(x.reg)}">
+                <div class="card-top">
+                    <div class="card-ids">
+                        <span class="badge ${sin ? 'b-sin' : 'b-alc'}">${sin ? 'Sinistro' : 'Alcoolemia'}</span>
+                        <span class="badge b-reg">${rotReg} ${esc(x.reg)}</span>
+                        ${tipo}${chipPar}
+                    </div>
+                    ${x.hora ? `<span class="hora">${icone('i-clock')}${esc(x.hora)}</span>` : ''}
+                </div>
+                <div class="card-loc">
+                    <h4>${esc(x.mun) || '—'}</h4>
+                    <div class="card-via"><span class="rod">${esc(x.rod) || '—'}</span><span class="km">KM ${esc(x.km)}</span></div>
+                </div>
+                ${obs}
+                <div class="card-foot">
+                    <div class="tags">${pessoas}</div>
+                    ${lancado}
+                </div>
+            </article>`;
+        }
+
+        function parHTML(a, b) {
+            const [s, al] = a.t === 'SINISTRO' ? [a, b] : [b, a];
+            const rot = x => `${x.t === 'SINISTRO' ? 'ROST' : 'RO'} ${esc(x.reg)}`;
+            return `<div class="par">
+                <div class="par-head">${icone('i-link')}Mesma ocorrência <span>· ${rot(s)} ↔ ${rot(al)}</span></div>
+                ${cardHTML(s, true)}${cardHTML(al, true)}
+            </div>`;
+        }
+
+        function vazioHTML(icon, titulo, texto, extra = '', classe = '') {
+            return `<div class="vazio ${classe}">${icone(icon)}<b>${titulo}</b><p>${texto}</p>${extra}</div>`;
+        }
+
+        function render({ manterQtd = false } = {}) {
+            $('periodoTitulo').textContent = rotuloPeriodo(false);
+            atualizarChipsPeriodo();
+
+            if (erroCarga) {
+                seq = []; mostrados = 0; $('sentinela').innerHTML = '';
+                $('listaCards').innerHTML = vazioHTML('i-wifi-off', 'Falha ao carregar ocorrências', 'Verifique sua conexão ou as permissões do sistema.', '', 'erro');
+                return;
+            }
+            if (!carregado) return;
+            jaRenderizou = true;
+
+            // Resumo do período numa única passada
+            const base = itensDoPeriodo();
+            const t = { sin: 0, alc: 0, fatais: 0, les: 0, ile: 0, presos: 0 };
+            for (const x of base) {
+                if (x.t === 'SINISTRO') { t.sin++; t.fatais += x.fatais; t.les += x.lesionados; t.ile += x.ilesos; }
+                else if (x.t === 'ALCOOLEMIA') { t.alc++; t.presos += x.presos; }
+            }
+            $('infoSinistros').textContent = t.sin;
+            $('infoAlcoolemia').textContent = t.alc;
+            $('infoFatais').textContent = t.fatais;
+            $('infoLesion').textContent = t.les;
+            $('infoIlesos').textContent = t.ile;
+            $('infoPresos').textContent = t.presos;
+
+            const achados = termoBusca ? base.filter(buscaOk) : base;
+            let nSin = 0;
+            for (const x of achados) if (x.t === 'SINISTRO') nSin++;
+            $('cntTodos').textContent = achados.length;
+            $('cntSin').textContent = nSin;
+            $('cntAlc').textContent = achados.length - nSin;
+            document.querySelectorAll('#segTipo .seg').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === filtroTipo)));
+            document.querySelectorAll('[data-kpi]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kpi === filtroTipo)));
+
+            let achadosLista = achados;
+            if (termoBusca) {
+                const cods = new Set(achados.filter(x => x.vinculo).map(x => x.vinculo));
+                const ids = new Set(achados.map(x => x.id));
+                achadosLista = base.filter(x => ids.has(x.id) || (x.vinculo && cods.has(x.vinculo)));
+            }
+            const lista = filtroTipo === 'TODOS' ? achadosLista : achadosLista.filter(x => x.t === filtroTipo);
+
+            if (!lista.length) {
+                seq = []; mostrados = 0; $('sentinela').innerHTML = '';
+                let html;
+                if (termoBusca) html = vazioHTML('i-search', 'Nenhum resultado', `Nada encontrado para “${esc(termoBusca)}”.`, `<button type="button" data-limpar-busca class="btn">Limpar busca</button>`);
+                else if (!itens.length) html = vazioHTML('i-inbox', 'Nenhuma ocorrência ainda', 'Toque em “Nova ocorrência” para lançar o primeiro registro.');
+                else html = vazioHTML('i-cal', 'Nenhum registro neste período', 'Escolha outro período acima.',
+                    periodo !== 'tudo' ? `<button type="button" data-ver-tudo class="btn">Ver histórico completo</button>` : '');
+                $('listaCards').innerHTML = html;
+                return;
+            }
+
+            // Registros vinculados (mesmo dia) ficam juntos — busca do par por índice, sem varrer a lista inteira
+            const vincLista = new Map();
+            for (const x of lista) if (x.vinculo) { if (!vincLista.has(x.vinculo)) vincLista.set(x.vinculo, []); vincLista.get(x.vinculo).push(x); }
+            const colocados = new Set();
+            seq = [];
+            qtdPorDia = new Map();
+            for (const x of lista) {
+                if (colocados.has(x.id)) continue;
+                colocados.add(x.id);
+                const par = x.vinculo ? (vincLista.get(x.vinculo) || []).find(y => y.id !== x.id && y.dfIso === x.dfIso && !colocados.has(y.id)) : null;
+                if (par) colocados.add(par.id);
+                seq.push({ k: x.dfIso, a: x, b: par || null });
+                qtdPorDia.set(x.dfIso, (qtdPorDia.get(x.dfIso) || 0) + (par ? 2 : 1));
+            }
+
+            const alvo = manterQtd ? Math.max(PAGINA, mostrados) : PAGINA;
+            $('listaCards').innerHTML = '';
+            mostrados = 0; ultimoDia = null; contDia = null;
+            anexar(alvo);
+        }
+
+        // Desenha mais cartões ao final da lista (rolagem infinita)
+        function anexar(n) {
+            const lista = $('listaCards');
+            const fim = Math.min(seq.length, mostrados + n);
+            let continuacao = '';
+            let novos = '';
+            let grupoAberto = false;
+            for (let i = mostrados; i < fim; i++) {
+                const e = seq[i];
+                const html = e.b ? parHTML(e.a, e.b) : cardHTML(e.a);
+                if (e.k === ultimoDia && !grupoAberto) { continuacao += html; continue; }
+                if (e.k !== ultimoDia) {
+                    if (grupoAberto) novos += '</div></section>';
+                    const q = qtdPorDia.get(e.k) || 0;
+                    novos += `<section class="dia"><div class="dia-head"><h3>${esc(rotuloDia(e.k))}</h3><span>${plural(q, 'registro', 'registros')}</span></div><div class="dia-itens">`;
+                    grupoAberto = true;
+                    ultimoDia = e.k;
+                }
+                novos += html;
+            }
+            if (grupoAberto) novos += '</div></section>';
+            if (continuacao && contDia) contDia.insertAdjacentHTML('beforeend', continuacao);
+            if (novos) {
+                lista.insertAdjacentHTML('beforeend', novos);
+                const grupos = lista.querySelectorAll(':scope > .dia');
+                contDia = grupos.length ? grupos[grupos.length - 1].querySelector('.dia-itens') : null;
+            }
+            mostrados = fim;
+            const resta = seq.length - mostrados;
+            $('sentinela').innerHTML = resta > 0
+                ? `<button type="button" class="btn" data-mais>Mostrar mais (${resta} restante${resta === 1 ? '' : 's'})</button>`
+                : '';
+        }
+
+        // Carrega o próximo bloco automaticamente quando o fim da lista se aproxima
+        if ('IntersectionObserver' in window) {
+            new IntersectionObserver(ents => {
+                if (ents.some(e => e.isIntersecting) && mostrados < seq.length) anexar(PAGINA);
+            }, { rootMargin: '700px 0px' }).observe($('sentinela'));
+        }
+        $('sentinela').addEventListener('click', e => { if (e.target.closest('[data-mais]')) anexar(PAGINA); });
+
+        /* ========= Controles e Filtros ========= */
+        $('chipsPeriodo').innerHTML = Object.entries(PERIODOS)
+            .map(([k, v]) => `<button type="button" class="chip" data-p="${k}" aria-pressed="false">${v}</button>`).join('');
+
+        function atualizarChipsPeriodo() {
+            document.querySelectorAll('#chipsPeriodo .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === periodo)));
+            $('periodoCustom').classList.toggle('hidden', periodo !== 'custom');
+        }
+
+        $('chipsPeriodo').addEventListener('click', e => {
+            const b = e.target.closest('[data-p]');
+            if (!b) return;
+            periodo = b.dataset.p;
+            ls.set('bpmrv_periodo', periodo);
+            b.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+            agendarRender();
+        });
+
+        const horaOk = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '';
+        document.querySelectorAll('input[data-hora]').forEach(el => {
+            el.addEventListener('input', () => {
+                const d = el.value.replace(/\D/g, '').slice(0, 4);
+                el.value = d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d;
+            });
+            el.addEventListener('blur', () => {
+                if (el.value && !horaOk(el.value)) {
+                    const d = el.value.replace(/\D/g, '');
+                    el.value = d.length <= 2 && d ? horaOk(`${d.padStart(2, '0')}:00`) : el.value;
+                }
+            });
+        });
+
+        $('perDe').value = custom.de;
+        $('perAte').value = custom.ate;
+        $('perHoraDe').value = custom.horaDe;
+        $('perHoraAte').value = custom.horaAte;
+
+        ['perDe', 'perAte', 'perHoraDe', 'perHoraAte'].forEach(id => $(id).addEventListener('change', () => {
+            custom.de = $('perDe').value;
+            custom.ate = $('perAte').value;
+            custom.horaDe = horaOk($('perHoraDe').value);
+            custom.horaAte = horaOk($('perHoraAte').value);
+            ls.set('bpmrv_custom_de', custom.de);
+            ls.set('bpmrv_custom_ate', custom.ate);
+            ls.set('bpmrv_custom_hora_de', custom.horaDe);
+            ls.set('bpmrv_custom_hora_ate', custom.horaAte);
+            agendarRender();
+        }));
+
+        function definirTipo(t) {
+            filtroTipo = t;
+            agendarRender();
+        }
+        $('segTipo').addEventListener('click', e => {
+            const b = e.target.closest('[data-t]');
+            if (b) definirTipo(b.dataset.t);
+        });
+        // Tocar no card de resumo filtra a lista; tocar de novo volta para "Todos"
+        document.querySelectorAll('[data-kpi]').forEach(b => b.addEventListener('click', () => {
+            definirTipo(filtroTipo === b.dataset.kpi ? 'TODOS' : b.dataset.kpi);
+            const tb = $('toolbar');
+            const destino = tb.getBoundingClientRect().top + window.scrollY - parseFloat(getComputedStyle(tb).top || '0');
+            if (window.scrollY < destino - 4) window.scrollTo({ top: destino, behavior: 'smooth' });
+        }));
+
+        let buscaTimer = null;
+        function aplicarBusca(valor, imediato) {
+            $('buscaLimpar').classList.toggle('hidden', !valor);
+            clearTimeout(buscaTimer);
+            const fazer = () => { termoBusca = semAcento(valor.trim()); agendarRender(); };
+            if (imediato) fazer(); else buscaTimer = setTimeout(fazer, 160);
+        }
+        $('busca').addEventListener('input', e => aplicarBusca(e.target.value, false));
+        $('busca').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+        function limparBusca() { $('busca').value = ''; aplicarBusca('', true); }
+        $('buscaLimpar').addEventListener('click', () => { limparBusca(); $('busca').focus(); });
+
+        $('listaCards').addEventListener('click', e => {
+            if (e.target.closest('[data-ver-tudo]')) { periodo = 'tudo'; ls.set('bpmrv_periodo', periodo); agendarRender(); return; }
+            if (e.target.closest('[data-limpar-busca]')) { limparBusca(); return; }
+            const p = e.target.closest('[data-par]');
+            if (p) { editar(p.dataset.par); return; }
+            const c = e.target.closest('[data-id]');
+            if (c) editar(c.dataset.id);
+        });
+        $('listaCards').addEventListener('keydown', e => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            const alvo = e.target.closest('[data-par]') || e.target.closest('[data-id]');
+            if (!alvo || alvo !== e.target) return;
+            e.preventDefault();
+            editar(alvo.dataset.par || alvo.dataset.id);
+        });
+
+        /* ========= Rolagem: botão flutuante encolhe e barra de filtros ganha sombra ========= */
+        let ultimoY = window.scrollY, rafRolagem = 0;
+        window.addEventListener('scroll', () => {
+            if (rafRolagem) return;
+            rafRolagem = requestAnimationFrame(() => {
+                rafRolagem = 0;
+                const y = window.scrollY;
+                const fab = $('btnNovo');
+                if (y > 140 && y > ultimoY + 6) fab.classList.add('compacto');
+                else if (y < ultimoY - 6 || y <= 140) fab.classList.remove('compacto');
+                ultimoY = y;
+                const tb = $('toolbar');
+                const topoFixo = parseFloat(getComputedStyle(tb).top || '0');
+                tb.classList.toggle('fixa', y > 0 && tb.getBoundingClientRect().top <= topoFixo + 0.5);
+            });
+        }, { passive: true });
+        $('btnTopo').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+        /* ========= Modais e Confirmações ========= */
+        let focoAnterior = null;
+        function abrir(id) {
+            focoAnterior = document.activeElement;
+            $(id).classList.remove('hidden');
+            document.body.classList.add('travado');
+            const corpo = $(id).querySelector('.sheet-body');
+            if (corpo) corpo.scrollTop = 0;
+        }
+        function fechar(id) {
+            $(id).classList.add('hidden');
+            if (!document.querySelector('.overlay:not(.hidden)')) {
+                document.body.classList.remove('travado');
+                if (focoAnterior && document.contains(focoAnterior)) focoAnterior.focus({ preventScroll: true });
+            }
+        }
+        let resolverConfirma = null;
+
+        document.querySelectorAll('[data-fechar]').forEach(b => b.addEventListener('click', () => fechar(b.dataset.fechar)));
+        document.querySelectorAll('.overlay').forEach(o => o.addEventListener('mousedown', e => {
+            if (e.target !== o) return;
+            if (o.id === 'modalConfirma') resolverConfirma?.(false); else fechar(o.id);
+        }));
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape') return;
+            if (!$('modalConfirma').classList.contains('hidden')) { resolverConfirma?.(false); return; }
+            const aberto = [...document.querySelectorAll('.overlay:not(.hidden)')].pop();
+            if (aberto) fechar(aberto.id);
+        });
+
+        function confirmar({ titulo, texto, ok = 'Confirmar', perigo = false }) {
+            return new Promise(resolve => {
+                $('confTitulo').textContent = titulo;
+                $('confTexto').textContent = texto;
+                const sim = $('confSim');
+                sim.textContent = ok;
+                sim.className = `btn ${perigo ? 'btn-dan-cheio' : 'btn-pri'}`;
+                const fim = v => { resolverConfirma = null; fechar('modalConfirma'); resolve(v); };
+                resolverConfirma = fim;
+                sim.onclick = () => fim(true);
+                $('confNao').onclick = () => fim(false);
+                abrir('modalConfirma');
+                setTimeout(() => $('confNao').focus(), 50);
+            });
+        }
+
+        let toastTimer = null;
+        function toast(msg, { acao, fn, ms = 4000 } = {}) {
+            $('toastTxt').textContent = msg;
+            const b = $('toastAcao');
+            b.classList.toggle('hidden', !acao);
+            b.textContent = acao || '';
+            b.onclick = () => { $('toast').classList.add('hidden'); fn?.(); };
+            const t = $('toast');
+            t.classList.add('hidden');
+            void t.offsetWidth; // reinicia a animação
+            t.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.add('hidden'), ms);
+        }
+
+        /* ========= Formulário ========= */
+        function setTipoForm(v) {
+            const alc = v === 'Alcoolemia';
+            $('tipo').value = v;
+            document.querySelectorAll('#segForm .seg').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tipo === v)));
+            $('camposExtras').classList.toggle('hidden', alc);
+            $('campoTipoSinistro').classList.toggle('hidden', alc);
+            $('campoPresos').classList.toggle('hidden', !alc);
+            $('lblRegistro').textContent = alc ? 'Nº do RO' : 'Nº do ROST';
+        }
+        function atualizarVinculos(selecionado) {
+            const sel = $('vinculoInput');
+            const docId = $('inputId').value;
+            const atual = selecionado !== undefined ? selecionado : sel.value;
+            const opostoT = $('tipo').value === 'Sinistros' ? 'ALCOOLEMIA' : 'SINISTRO';
+            const data = $('dataInput').value;
+            const rodAtual = normRodovia($('rodoviaInput').value || '');
+            const d0 = data ? new Date(data + 'T00:00:00') : null;
+            const proximo = x => d0 && x.dfIso && Math.abs((new Date(x.dfIso + 'T00:00:00') - d0) / 86400000) <= 1;
+            const livre = x => { const p = parDe(x); return !p || p.id === docId; };
+            const cands = itens
+                .filter(x => x.id !== docId && x.t === opostoT && livre(x) && (x.id === atual || proximo(x)))
+                .sort((a, b) => (rodAtual && (b.rod === rodAtual) - (a.rod === rodAtual)) || 0);
+            sel.innerHTML = '<option value="">Nenhum (registro independente)</option>' + cands.map(x => {
+                const rot = x.t === 'SINISTRO' ? 'ROST' : 'RO';
+                const dia = x.dfIso && x.dfIso !== data ? ` · ${fmtCurto(x.dfIso)}` : '';
+                return `<option value="${esc(x.id)}">${rot} ${esc(x.reg)} · ${esc(x.mun)} · ${esc(x.rod)} KM ${esc(x.km)} · ${esc(x.hora)}${dia}</option>`;
+            }).join('');
+            sel.value = cands.some(x => x.id === atual) ? atual : '';
+            $('dicaVinculo').textContent = cands.length
+                ? 'Selecione se este registro trata da mesma ocorrência.'
+                : `Nenhum registro de ${opostoT === 'SINISTRO' ? 'sinistro' : 'alcoolemia'} disponível para vincular (data ±1 dia).`;
+        }
+        $('segForm').addEventListener('click', e => {
+            const b = e.target.closest('[data-tipo]');
+            if (b) { setTipoForm(b.dataset.tipo); atualizarVinculos(''); }
+        });
+        $('dataInput').addEventListener('change', () => atualizarVinculos());
+        $('rodoviaInput').addEventListener('change', () => atualizarVinculos());
+
+        document.addEventListener('click', e => {
+            const b = e.target.closest('[data-step]');
+            if (!b) return;
+            const inp = b.parentElement.querySelector('input');
+            inp.value = Math.max(0, (parseInt(inp.value, 10) || 0) + Number(b.dataset.step));
+        });
+        // Ao tocar no número, seleciona tudo para digitar direto
+        document.querySelectorAll('.stepper input').forEach(inp => inp.addEventListener('focus', () => inp.select()));
+
+        const normRodovia = v => {
+            const t = v.toUpperCase().replace(/\s+/g, '');
+            const m = t.match(/^MS-?(\d{3})$/);
+            return m ? `MS-${m[1]}` : t;
+        };
+        const rodoviasSet = new Set(rodovias);
+        function validarRodovia() {
+            const ok = rodoviasSet.has(normRodovia($('rodoviaInput').value));
+            $('rodoviaInput').setCustomValidity(ok ? '' : 'Selecione uma rodovia válida (ex.: MS-436).');
+        }
+        $('rodoviaInput').addEventListener('input', validarRodovia);
+
+        function abrirNovo() {
+            $('formOcorrencia').reset();
+            $('inputId').value = '';
+            $('modalTitulo').textContent = 'Nova ocorrência';
+            $('modalSub').textContent = 'Preencha os dados do registro';
+            $('btnExcluirModal').classList.add('hidden');
+            $('btnSalvar').lastChild.textContent = 'Salvar registro';
+            $('dataInput').value = hojeISO();
+            $('horaInput').value = horaAtual();
+            $('rodoviaInput').value = ls.get('bpmrv_ult_rod', '');
+            $('municipioInput').value = ls.get('bpmrv_ult_mun', '');
+            $('tipoSinistroInput').value = '';
+            $('obsInput').value = '';
+            setTipoForm(filtroTipo === 'ALCOOLEMIA' ? 'Alcoolemia' : 'Sinistros');
+            validarRodovia();
+            atualizarVinculos('');
+            abrir('modalForm');
+        }
+
+        function editar(id) {
+            const x = itens.find(i => i.id === id);
+            if (!x) return;
+            $('formOcorrencia').reset();
+            $('inputId').value = x.id;
+            $('modalTitulo').textContent = 'Editar ocorrência';
+            $('modalSub').textContent = `${x.t === 'SINISTRO' ? 'ROST' : 'RO'} ${x.reg} · ${fmtBR(x.dfIso)}`;
+            $('btnExcluirModal').classList.remove('hidden');
+            $('btnSalvar').lastChild.textContent = 'Salvar alterações';
+            $('dataInput').value = x.dfIso;
+            $('horaInput').value = x.hora || '00:00';
+            $('registroInput').value = x.reg;
+            $('municipioInput').value = x.mun;
+            $('rodoviaInput').value = x.rod;
+            $('kmInput').value = x.km;
+            $('tipoSinistroInput').value = x.tipoSinistro || '';
+            $('obsInput').value = x.obs || '';
+            $('fataisInput').value = x.fatais;
+            $('lesionadosInput').value = x.lesionados;
+            $('ilesosInput').value = x.ilesos;
+            $('presosInput').value = x.presos;
+            setTipoForm(x.t === 'SINISTRO' ? 'Sinistros' : 'Alcoolemia');
+            validarRodovia();
+            atualizarVinculos(parDe(x)?.id || '');
+            abrir('modalForm');
+        }
+
+        $('formOcorrencia').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const docId = $('inputId').value;
+            const tipoNorm = $('tipo').value === 'Sinistros' ? 'SINISTRO' : 'ALCOOLEMIA';
+            const registro = $('registroInput').value.trim().toUpperCase();
+
+            const payload = {
+                tipo: tipoNorm,
+                dataFato: $('dataInput').value,
+                horaFato: $('horaInput').value || '00:00',
+                registro,
+                municipio: $('municipioInput').value.trim().toUpperCase(),
+                rodovia: normRodovia($('rodoviaInput').value),
+                km: $('kmInput').value.trim().toUpperCase(),
+                obs: $('obsInput').value.trim().toUpperCase(),
+                tipoSinistro: tipoNorm === 'SINISTRO' ? $('tipoSinistroInput').value : '',
+                fatais: tipoNorm === 'SINISTRO' ? Number($('fataisInput').value || 0) : 0,
+                lesionados: tipoNorm === 'SINISTRO' ? Number($('lesionadosInput').value || 0) : 0,
+                ilesos: tipoNorm === 'SINISTRO' ? Number($('ilesosInput').value || 0) : 0,
+                presos: tipoNorm === 'ALCOOLEMIA' ? Number($('presosInput').value || 0) : 0
+            };
+
+            // Vínculo: os dois registros compartilham o mesmo código
+            const atualDoc = docId ? itens.find(i => i.id === docId) : null;
+            const parAnterior = parDe(atualDoc);
+            const novoPar = itens.find(i => i.id === $('vinculoInput').value) || null;
+            const codigo = novoPar ? (novoPar.vinculo || ('V' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)).toUpperCase()) : '';
+            payload.vinculo = codigo;
+            if (parAnterior && (!novoPar || parAnterior.id !== novoPar.id)) updateDoc(doc(db, "ocorrencias", parAnterior.id), { vinculo: '' });
+            if (novoPar && novoPar.vinculo !== codigo) updateDoc(doc(db, "ocorrencias", novoPar.id), { vinculo: codigo });
+
+            if (docId) {
+                updateDoc(doc(db, "ocorrencias", docId), payload);
+            } else {
+                const hoje = new Date();
+                payload.dataRegistro = serverTimestamp();
+                payload.dataRegistroFormatted = `${pad(hoje.getDate())}/${pad(hoje.getMonth() + 1)}/${hoje.getFullYear()}`;
+                addDoc(colOcorrencias, payload);
+                ls.set('bpmrv_ult_rod', payload.rodovia);
+                ls.set('bpmrv_ult_mun', payload.municipio);
+            }
+
+            fechar('modalForm');
+            toast(navigator.onLine ? 'Registro salvo com sucesso.' : 'Registro salvo no aparelho. Será enviado quando houver conexão.');
+        });
+
+        async function excluir(id) {
+            const x = itens.find(i => i.id === id);
+            if (!x) return;
+            const ok = await confirmar({
+                titulo: 'Excluir registro',
+                texto: `Deseja realmente remover o ${x.t === 'SINISTRO' ? 'ROST' : 'RO'} ${x.reg}? Esta ação não pode ser desfeita.`,
+                ok: 'Excluir',
+                perigo: true
+            });
+            if (!ok) return;
+            fechar('modalForm');
+            const parExc = parDe(x);
+            if (parExc) updateDoc(doc(db, "ocorrencias", parExc.id), { vinculo: '' });
+            deleteDoc(doc(db, "ocorrencias", id));
+            toast('Registro excluído.');
+        }
+
+        $('btnNovo').addEventListener('click', abrirNovo);
+        $('btnExcluirModal').addEventListener('click', () => excluir($('inputId').value));
+
+        /* ========= Relatório WhatsApp ========= */
+        // Pares sinistro + alcoolemia (mesma ocorrência) com os dois registros dentro do período
+        function paresDoPeriodo(base) {
+            const ids = new Set(base.map(x => x.id));
+            const out = [];
+            base.forEach(x => {
+                if (x.t !== 'SINISTRO') return;
+                const p = parDe(x);
+                if (p && p.t === 'ALCOOLEMIA' && ids.has(p.id)) out.push({ s: x, a: p });
+            });
+            return out;
+        }
+
+        function montarRelatorio(comLista) {
+            const base = itensDoPeriodo();
+            const sin = base.filter(x => x.t === 'SINISTRO');
+            const alc = base.filter(x => x.t === 'ALCOOLEMIA');
+            const soma = (arr, k) => arr.reduce((a, x) => a + x[k], 0);
+
+            let msg = `🚔 *RELATÓRIO OPERACIONAL* 🚔\n\n📅 _*${rotuloPeriodo(true)}*_\n\n🛑 *SINISTROS:* ${sin.length}\n├ Fatais: ${soma(sin, 'fatais')}\n├ Lesionados: ${soma(sin, 'lesionados')}\n└ Ilesos: ${soma(sin, 'ilesos')}\n\n🍺 *ALCOOLEMIA:* ${alc.length}\n└ Total Presos: ${soma(alc, 'presos')}`;
+            const nPares = paresDoPeriodo(base).length;
+            if (nPares) msg += `\n\n🔗 *OCORRÊNCIAS COM REGISTRO DUPLO:* ${nPares}\n└ Sinistro + alcoolemia na mesma ocorrência`;
+
+            if (comLista && base.length) {
+                const asc = [...base].sort((a, b) => (a.dfIso || '').localeCompare(b.dfIso || ''));
+                msg += `\n\n📋 *OCORRÊNCIAS:*\n\n` + asc.map(x => {
+                    const loc = `${x.mun} • ${x.rod} KM ${x.km}`;
+                    const dh = `${fmtBR(x.dfIso)} às ${x.hora || '00:00'}`;
+                    const tSin = x.tipoSinistro ? ` [${x.tipoSinistro}]` : '';
+                    const obsTxt = x.obs ? `\n   Obs: ${x.obs}` : '';
+                    const par = parDe(x);
+                    const vincTxt = par ? `\n   🔗 Mesma ocorrência do ${par.t === 'SINISTRO' ? 'ROST' : 'RO'} ${par.reg}` : '';
+                    const marca = par ? '🔗 ' : '';
+                    return x.t === 'SINISTRO'
+                        ? `• ${marca}ROST ${x.reg}${tSin} - ${dh}\n   ${loc} (${x.fatais}F/${x.lesionados}L/${x.ilesos}I)${vincTxt}${obsTxt}`
+                        : `• ${marca}RO ${x.reg} - ${dh}\n   ${loc} (${x.presos} preso(s))${vincTxt}${obsTxt}`;
+                }).join('\n\n');
+                if (sin.length) msg += `\n\n_Legenda: F = Fatais • L = Lesionados • I = Ilesos_`;
+            }
+            return msg;
+        }
+
+        function atualizarRelatorio() { $('relTexto').value = montarRelatorio($('relLista').checked); }
+
+        $('btnRelatorio').addEventListener('click', () => {
+            $('relPeriodo').textContent = rotuloPeriodo(false);
+            atualizarRelatorio();
+            abrir('modalRelatorio');
+        });
+        $('relLista').addEventListener('change', atualizarRelatorio);
+
+        async function copiarTexto(txt) {
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(txt);
+                    return true;
+                }
+            } catch (e) { }
+            const ta = $('relTexto');
+            const somenteLeitura = ta.readOnly;
+            try {
+                ta.readOnly = false;
+                ta.focus();
+                ta.select();
+                ta.setSelectionRange(0, ta.value.length);
+                const ok = document.execCommand('copy');
+                ta.setSelectionRange(0, 0);
+                ta.blur();
+                return ok;
+            } catch (e) {
+                return false;
+            } finally {
+                ta.readOnly = somenteLeitura;
+            }
+        }
+
+        $('btnCopiar').addEventListener('click', async () => {
+            const ok = await copiarTexto($('relTexto').value);
+            if (ok) {
+                toast('Relatório copiado.');
+            } else {
+                const ta = $('relTexto');
+                ta.focus(); ta.select();
+                toast('Não foi possível copiar automaticamente. Texto selecionado: use Copiar do celular.');
+            }
+        });
+
+        $('btnWhats').addEventListener('click', () => {
+            const url = `https://wa.me/?text=${encodeURIComponent($('relTexto').value)}`;
+            window.open(url, '_blank');
+        });
+
+        /* ========= Relatório PDF Institucional ========= */
+        const numeroBR = n => Number(n || 0).toLocaleString('pt-BR');
+        const dataEmissao = () => new Date().toLocaleString('pt-BR', {
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+        });
+
+        function imprimirPDF() {
+            const base = itensDoPeriodo();
+            const ordenar = (a, b) =>
+                (a.dfIso || '').localeCompare(b.dfIso || '') ||
+                (a.hora || '').localeCompare(b.hora || '') ||
+                String(a.reg).localeCompare(String(b.reg), 'pt-BR', { numeric: true });
+            const sin = base.filter(x => x.t === 'SINISTRO').sort(ordenar);
+            const alc = base.filter(x => x.t === 'ALCOOLEMIA').sort(ordenar);
+            const soma = (arr, k) => arr.reduce((a, x) => a + Number(x[k] || 0), 0);
+            const totais = {
+                sinistros: sin.length,
+                fatais: soma(sin, 'fatais'),
+                lesionados: soma(sin, 'lesionados'),
+                ilesos: soma(sin, 'ilesos'),
+                alcoolemia: alc.length,
+                presos: soma(alc, 'presos')
+            };
+            totais.vitimas = totais.fatais + totais.lesionados + totais.ilesos;
+
+            // Letras de identificação dos pares (Vinc. A, B, C...) em ordem cronológica
+            const idsBase = new Set(base.map(x => x.id));
+            const letraDe = n => (n >= 26 ? letraDe(Math.floor(n / 26) - 1) : '') + String.fromCharCode(65 + (n % 26));
+            const letraVinc = {};
+            [...base].sort(ordenar).forEach(x => {
+                if (x.vinculo && parDe(x) && !(x.vinculo in letraVinc)) letraVinc[x.vinculo] = letraDe(Object.keys(letraVinc).length);
+            });
+            const pares = paresDoPeriodo(base).sort((p, q) => ordenar(p.s, q.s));
+
+            const escapeHTML = v => String(v ?? '').replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+            const cel = (n, destaque) => {
+                const v = Number(n || 0);
+                return `<td class="num${v > 0 && destaque ? ' ' + destaque : ''}${v === 0 ? ' zero' : ''}">${numeroBR(v)}</td>`;
+            };
+            const regCel = x => {
+                const p = parDe(x);
+                const num = `<strong>${escapeHTML(x.reg || '—')}</strong>`;
+                if (!p) return `<td class="nowrap">${num}</td>`;
+                const fora = idsBase.has(p.id) ? '' : ' (fora do período)';
+                return `<td>${num}<br><span class="mvinc">Vinc. ${letraVinc[x.vinculo]}</span><br><span class="muted">Ver ${p.t === 'SINISTRO' ? 'ROST' : 'RO'} ${escapeHTML(p.reg || '—')}${fora}</span></td>`;
+            };
+            const local = x => `<td><strong>${escapeHTML(x.rod || '—')}</strong><br><span class="muted">KM ${escapeHTML(x.km || '—')}</span></td>`;
+            const dataHora = x => `<td class="nowrap">${fmtBR(x.dfIso)}<br><span class="muted">${escapeHTML(x.hora || '00:00')}</span></td>`;
+
+            const linhasSin = sin.length ? sin.map((x, i) => `<tbody class="rec${parDe(x) ? ' tvinc' : ''}">
+                <tr>
+                    <td class="idx">${i + 1}</td>
+                    ${dataHora(x)}
+                    ${regCel(x)}
+                    <td>${escapeHTML(x.tipoSinistro || 'Não informado')}</td>
+                    <td>${escapeHTML(x.mun || '—')}</td>
+                    ${local(x)}
+                    ${cel(x.fatais, 'fatal')}${cel(x.lesionados)}${cel(x.ilesos)}
+                </tr>
+                ${x.obs ? `<tr class="obs"><td></td><td colspan="8"><span class="obs-rot">Observação:</span> ${escapeHTML(x.obs)}</td></tr>` : ''}
+            </tbody>`).join('') : `<tbody><tr><td colspan="9" class="empty">Nenhum sinistro registrado no período selecionado.</td></tr></tbody>`;
+
+            const linhasAlc = alc.length ? alc.map((x, i) => `<tbody class="rec${parDe(x) ? ' tvinc' : ''}">
+                <tr>
+                    <td class="idx">${i + 1}</td>
+                    ${dataHora(x)}
+                    ${regCel(x)}
+                    <td>${escapeHTML(x.mun || '—')}</td>
+                    ${local(x)}
+                    ${cel(x.presos)}
+                </tr>
+                ${x.obs ? `<tr class="obs"><td></td><td colspan="5"><span class="obs-rot">Observação:</span> ${escapeHTML(x.obs)}</td></tr>` : ''}
+            </tbody>`).join('') : `<tbody><tr><td colspan="6" class="empty">Nenhuma ocorrência de alcoolemia registrada no período selecionado.</td></tr></tbody>`;
+
+            const resumoVinc = pares.length
+                ? `<div class="vinc-resumo"><strong>${numeroBR(pares.length)}</strong> ocorrência(s) com registro duplo (sinistro + alcoolemia). Cada registro é contado separadamente nos totais acima; os pares estão identificados por “Vinc.” e detalhados na seção 4.</div>`
+                : '';
+            const linhasDuplo = pares.map(({ s, a }) => {
+                const mesmoLocal = a.mun === s.mun && a.rod === s.rod && String(a.km) === String(s.km);
+                const mesmoDia = a.dfIso === s.dfIso;
+                return `<tbody class="rec tvinc"><tr>
+                    <td class="nowrap"><span class="mvinc">Vinc. ${letraVinc[s.vinculo]}</span></td>
+                    <td class="nowrap">${fmtBR(s.dfIso)}</td>
+                    <td><strong>${escapeHTML(s.mun || '—')}</strong><br><span class="muted">${escapeHTML(s.rod || '—')} · KM ${escapeHTML(s.km || '—')}</span></td>
+                    <td><strong>ROST ${escapeHTML(s.reg || '—')}</strong> · ${escapeHTML(s.hora || '00:00')}<br>${escapeHTML(s.tipoSinistro || 'Tipo não informado')}<br><span class="muted">${plural(s.fatais, 'fatal', 'fatais')} · ${plural(s.lesionados, 'lesionado', 'lesionados')} · ${plural(s.ilesos, 'ileso', 'ilesos')}</span></td>
+                    <td><strong>RO ${escapeHTML(a.reg || '—')}</strong> · ${escapeHTML(a.hora || '00:00')}${mesmoDia ? '' : ` (${fmtBR(a.dfIso)})`}<br><span class="muted">${plural(a.presos, 'preso', 'presos')}</span>${mesmoLocal ? '' : `<br><span class="muted">Local: ${escapeHTML(a.mun || '—')} · ${escapeHTML(a.rod || '—')} KM ${escapeHTML(a.km || '—')}</span>`}</td>
+                </tr></tbody>`;
+            }).join('');
+            const secaoDuplo = pares.length ? `<h2>4. Ocorrências com registro duplo<span class="qtd">${numeroBR(pares.length)} ocorrência(s)</span></h2>
+<table class="dados duplo">
+    <thead><tr><th>Vínculo</th><th>Data</th><th>Local</th><th>Sinistro de trânsito</th><th>Alcoolemia</th></tr></thead>
+    ${linhasDuplo}
+</table>` : '';
+
+            const popup = window.open('', '_blank');
+            if (!popup) {
+                toast('O navegador bloqueou a janela do PDF. Autorize pop-ups para este sistema e tente novamente.');
+                return;
+            }
+
+            const periodoTexto = escapeHTML(rotuloPeriodo(true).replace(/^Período:\s*/, ''));
+            const documento = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relatório Operacional - BPMRv</title>
+<style>
+    @page {
+        size: A4; margin: 15mm 14mm 18mm;
+        @bottom-left { content: "BPMRv · P-3 · Relatório de Sinistros e Alcoolemia"; color: #64748b; font: 7pt Arial, Helvetica, sans-serif; }
+        @bottom-right { content: "Página " counter(page) " de " counter(pages); color: #64748b; font: 7pt Arial, Helvetica, sans-serif; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #1e293b; font-family: Arial, Helvetica, sans-serif; font-size: 9pt; line-height: 1.4; }
+
+    .institution { text-align: center; padding-bottom: 9px; border-bottom: 2.5px solid #0f172a; }
+    .institution .org { color: #0f172a; font-size: 11pt; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+    .institution .unit { color: #334155; font-size: 9pt; font-weight: 700; margin-top: 3px; text-transform: uppercase; }
+    .institution .section { color: #64748b; font-size: 8pt; margin-top: 2px; }
+    h1 { margin: 16px 0 12px; color: #0f172a; text-align: center; font-size: 15pt; letter-spacing: .06em; text-transform: uppercase; }
+
+    .meta { display: grid; grid-template-columns: 2fr 1fr 1fr; border: 1px solid #cbd5e1; margin-bottom: 4px; }
+    .meta div { padding: 6px 9px; border-right: 1px solid #cbd5e1; }
+    .meta div:last-child { border-right: 0; }
+    .meta .rot { display: block; color: #64748b; font-size: 6.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    .meta .val { display: block; color: #0f172a; font-size: 9pt; font-weight: 700; margin-top: 2px; }
+
+    h2 { margin: 18px 0 8px; padding-bottom: 4px; color: #0f172a; font-size: 10pt; text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid #0f172a; break-after: avoid; }
+    h2 .qtd { float: right; color: #475569; font-weight: 600; letter-spacing: 0; text-transform: none; font-size: 8.5pt; }
+
+    .resumo { display: grid; grid-template-columns: 5fr 2fr; gap: 10px; break-inside: avoid; }
+    .grupo { border: 1px solid #cbd5e1; }
+    .grupo .titulo { background: #0f172a; color: #fff; font-size: 7.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 5px 9px; }
+    .grupo .cels { display: grid; }
+    .grupo.g-sin .cels { grid-template-columns: repeat(5, 1fr); }
+    .grupo.g-alc .cels { grid-template-columns: repeat(2, 1fr); }
+    .cels .c { padding: 9px 6px 8px; text-align: center; border-right: 1px solid #e2e8f0; }
+    .cels .c:last-child { border-right: 0; }
+    .cels .v { display: block; color: #0f172a; font-size: 19pt; line-height: 1.1; font-weight: 700; }
+    .cels .v.fatal { color: #991b1b; }
+    .cels .l { display: block; color: #475569; font-size: 6.8pt; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; margin-top: 4px; }
+    .cels .c.total { background: #f1f5f9; }
+
+    table.dados { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 4px; }
+    .dados thead { display: table-header-group; }
+    .dados th { background: #e2e8f0; color: #0f172a; border-top: 1px solid #94a3b8; border-bottom: 1px solid #94a3b8; text-align: left; padding: 6px 5px; font-size: 6.8pt; text-transform: uppercase; letter-spacing: .03em; }
+    .dados th.c, .dados td.num { text-align: center; }
+    .dados td { padding: 6px 5px; vertical-align: top; font-size: 8pt; overflow-wrap: anywhere; border-bottom: 1px solid #e2e8f0; }
+    .dados tbody.rec { break-inside: avoid; page-break-inside: avoid; }
+    .dados tbody.rec:nth-of-type(even) td { background: #f8fafc; }
+    .dados tr.obs td { padding-top: 0; font-size: 7.5pt; color: #475569; }
+    .obs-rot { font-weight: 700; color: #334155; }
+    .dados td.idx { color: #64748b; font-size: 7pt; }
+    .dados td.num { font-weight: 700; font-size: 9pt; }
+    .dados td.num.zero { color: #94a3b8; font-weight: 400; }
+    .dados td.num.fatal { color: #991b1b; }
+    .dados tfoot { display: table-row-group; }
+    .dados tfoot td { background: #f1f5f9; border-top: 1.5px solid #0f172a; border-bottom: 1.5px solid #0f172a; font-weight: 700; font-size: 8.5pt; padding: 7px 5px; }
+    .dados tfoot td.num.fatal { color: #991b1b; }
+    .dados tfoot { break-inside: avoid; }
+
+    .sin th:nth-child(1) { width: 4%; }  .sin th:nth-child(2) { width: 11%; } .sin th:nth-child(3) { width: 10%; }
+    .sin th:nth-child(4) { width: 18%; } .sin th:nth-child(5) { width: 15%; } .sin th:nth-child(6) { width: 14%; }
+    .sin th:nth-child(7) { width: 9%; }  .sin th:nth-child(8) { width: 10%; } .sin th:nth-child(9) { width: 9%; }
+    .alc th:nth-child(1) { width: 5%; }  .alc th:nth-child(2) { width: 14%; } .alc th:nth-child(3) { width: 14%; }
+    .alc th:nth-child(4) { width: 27%; } .alc th:nth-child(5) { width: 22%; } .alc th:nth-child(6) { width: 18%; }
+
+    .dados tbody.tvinc td:first-child { border-left: 3px solid #3730a3; }
+    .mvinc { color: #3730a3; font-size: 6.8pt; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+    .vinc-resumo { margin-top: 8px; padding: 6px 9px; border: 1px solid #cbd5e1; border-left: 3px solid #3730a3; background: #f8fafc; color: #334155; font-size: 8pt; break-inside: avoid; }
+    .duplo th:nth-child(1) { width: 9%; } .duplo th:nth-child(2) { width: 11%; } .duplo th:nth-child(3) { width: 22%; }
+    .duplo th:nth-child(4) { width: 32%; } .duplo th:nth-child(5) { width: 26%; }
+    .nowrap { white-space: nowrap; }
+    .muted { color: #64748b; font-size: 7pt; font-weight: 400; }
+    .empty { text-align: center; color: #64748b; padding: 16px !important; font-style: italic; }
+    .nota { margin-top: 14px; color: #64748b; font-size: 7pt; }
+
+    @media screen { body { max-width: 210mm; margin: 20px auto; padding: 14mm; background: white; box-shadow: 0 2px 18px #0002; } }
+    @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<header class="institution">
+    <div class="org">Polícia Militar do Estado de Mato Grosso do Sul</div>
+    <div class="unit">Batalhão de Polícia Militar Rodoviária — BPMRv</div>
+    <div class="section">Seção de Operações · P-3</div>
+</header>
+<h1>Relatório de Sinistros e Alcoolemia</h1>
+<section class="meta">
+    <div><span class="rot">Período de referência</span><span class="val">${periodoTexto}</span></div>
+    <div><span class="rot">Registros no período</span><span class="val">${numeroBR(base.length)}</span></div>
+    <div><span class="rot">Emitido em</span><span class="val">${dataEmissao()}</span></div>
+</section>
+
+<h2>1. Resumo geral</h2>
+<section class="resumo">
+    <div class="grupo g-sin">
+        <div class="titulo">Sinistros de trânsito</div>
+        <div class="cels">
+            <div class="c"><span class="v">${numeroBR(totais.sinistros)}</span><span class="l">Sinistros</span></div>
+            <div class="c"><span class="v${totais.fatais > 0 ? ' fatal' : ''}">${numeroBR(totais.fatais)}</span><span class="l">Fatais</span></div>
+            <div class="c"><span class="v">${numeroBR(totais.lesionados)}</span><span class="l">Lesionados</span></div>
+            <div class="c"><span class="v">${numeroBR(totais.ilesos)}</span><span class="l">Ilesos</span></div>
+            <div class="c total"><span class="v">${numeroBR(totais.vitimas)}</span><span class="l">Total de vítimas</span></div>
+        </div>
+    </div>
+    <div class="grupo g-alc">
+        <div class="titulo">Alcoolemia</div>
+        <div class="cels">
+            <div class="c"><span class="v">${numeroBR(totais.alcoolemia)}</span><span class="l">Ocorrências</span></div>
+            <div class="c"><span class="v">${numeroBR(totais.presos)}</span><span class="l">Presos</span></div>
+        </div>
+    </div>
+</section>
+${resumoVinc}
+
+<h2>2. Sinistros de trânsito<span class="qtd">${numeroBR(sin.length)} registro(s)</span></h2>
+<table class="dados sin">
+    <thead><tr><th>Nº</th><th>Data / hora</th><th>ROST</th><th>Tipo</th><th>Município</th><th>Rodovia / KM</th><th class="c">Fatais</th><th class="c">Lesionados</th><th class="c">Ilesos</th></tr></thead>
+    ${linhasSin}
+    ${sin.length ? `<tfoot><tr><td colspan="6" style="text-align:right">TOTAL</td>${cel(totais.fatais, 'fatal')}${cel(totais.lesionados)}${cel(totais.ilesos)}</tr></tfoot>` : ''}
+</table>
+
+<h2>3. Ocorrências de alcoolemia<span class="qtd">${numeroBR(alc.length)} registro(s)</span></h2>
+<table class="dados alc">
+    <thead><tr><th>Nº</th><th>Data / hora</th><th>RO</th><th>Município</th><th>Rodovia / KM</th><th class="c">Presos</th></tr></thead>
+    ${linhasAlc}
+    ${alc.length ? `<tfoot><tr><td colspan="5" style="text-align:right">TOTAL</td>${cel(totais.presos)}</tr></tfoot>` : ''}
+</table>
+${secaoDuplo}
+<div class="nota">ROST = Registro de Ocorrência de Sinistro de Trânsito · RO = Registro de Ocorrência · Vinc. = registros de sinistro e de alcoolemia referentes à mesma ocorrência · Ocorrências ordenadas por data e hora.</div>
+<script>
+window.addEventListener('load', () => setTimeout(() => window.print(), 350));
+<\/script>
+</body>
+</html>`;
+
+            popup.document.open();
+            popup.document.write(documento);
+            popup.document.close();
+        }
+
+        $('btnPDF').addEventListener('click', imprimirPDF);
+
+        /* ========= Início ========= */
+        atualizarChipsPeriodo();
+        document.querySelector('#chipsPeriodo [aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+        window.scrollTo(0, 0);
+        escutarOcorrencias();
+    </script>
+</body>
+</html>
